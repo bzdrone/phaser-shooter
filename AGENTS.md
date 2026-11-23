@@ -1,6 +1,6 @@
 # Phaser Shooter
 
-This directory owns the Phaser-based shooter implementation, a distinct tool within the **arcade** project. Read README.md before making changes.
+This directory owns the Phaser-based shooter implementation, a distinct tool within the **arcade** project. Read README.md, PLAN.md, VALIDATION.md, and THIRD_PARTY_NOTICES.md before changing the core.
 
 ## Boundaries
 

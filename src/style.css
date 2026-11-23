@@ -1,0 +1,18 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #121827; color: #edf1fa; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; }
+main { max-width: 760px; margin: auto; }
+h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 5vw, 2.5rem); }
+p { line-height: 1.5; }
+.eyebrow { text-transform: uppercase; letter-spacing: .15em; font-size: .8rem; color: #9dded3; }
+.toolbar { display: flex; gap: 16px; align-items: center; justify-content: space-between; min-height: 64px; }
+#status { font-variant-numeric: tabular-nums; }
+button { flex-shrink: 0; border: 1px solid #79cdbd; border-radius: 6px; background: #203e40; color: white; padding: 10px 14px; cursor: pointer; }
+button:hover { background: #2e5558; }
+button:focus-visible, canvas:focus-visible { outline: 3px solid #fff609; outline-offset: 3px; }
+#game { width: 100%; aspect-ratio: 4 / 3; position: relative; background: #e5cdc4; box-shadow: 0 8px 40px #0006; }
+#game canvas { display: block; image-rendering: pixelated; }
+.controls { color: #d5e4f4; }
+.note { color: #aebdd2; font-size: .9rem; }
+a { color: #9dded3; }
+@media (max-width: 480px) { .toolbar { align-items: flex-start; } body { padding: 12px; } }
