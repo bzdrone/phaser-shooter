@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The lowest layer is a selective port of MakeCode Arcade functionality, independent of Phaser and the DOM. Shooter rules and creator customization will build on it. Phaser supplies presentation and, later, input integration; do not run a second Phaser physics simulation over these sprites.
+The lowest layer is a selective port of MakeCode Arcade functionality, independent of Phaser and the DOM. Shooter rules and creator customization will build on it. This includes the underlying UI drawing: port and extend Arcade/PXT image drawing, shapes, text, and compositing wherever practical, then implement Portal widget layout and behavior above that foundation. Phaser supplies final presentation and browser input integration; do not run a second Phaser physics simulation over these sprites.
 
 Use plain ES modules for the dependency-free foundation. This lets Node's built-in test runner exercise the simulation without a browser or a transpiler. It does not prescribe the eventual creator-facing authoring language.
 
@@ -16,6 +16,41 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 
 Keep upstream provenance in THIRD_PARTY_NOTICES.md. Preserve the MIT notice when adapting upstream code. Distinguish source-derived expected behavior from runtime comparisons against Arcade.
 
+## Superset and Portal UI target
+
+The product target is a functional superset of Arcade Shooter: retain its gameplay and creator-facing functionality, then extend it. Current implementation is only the simulation foundation and pizza compatibility example, not that completed superset.
+
+Real Battlefield 6 Portal UI support is the highest-priority extension. Do not constrain its widget layout or text to a 160×120 framebuffer. Maintain separate coordinate spaces:
+
+1. **Gameplay/world**: Arcade-derived simulation units and camera, preserving gameplay speeds and collision behavior.
+2. **UI reference viewport**: Portal-style widget coordinates, hierarchy, anchors, sizes, and text; independent of sprite resolution.
+3. **Browser display**: scale and letterbox the reference viewport without changing the simulation or silently distorting UI proportions. Pointer input must be mapped back into reference coordinates.
+
+The pizza example stays 160×120 as a compatibility fixture. Use **1920×1080 (16:9)** as the working reference viewport for the future shooter/Portal UI host, scaled uniformly to fit the browser. This is a project baseline for developing SDK-style layouts, not a claim that Portal's root has been measured at that size. Do not equate physical monitor resolution with Portal UI units. Use the SDK sample experiences as the practical implementation reference; do not block initial UI work on exhaustive in-game measurement.
+
+### SDK sample layout evidence
+
+Inspected the separately supplied SDK 2.1.2.0 examples under `unsupported/`:
+
+- **BombSquad**, `BombSquad.ts`, round indicator: a 150×60 container at TopCenter with offset (0, 30); nested timer and scores use text size 24, with independent widget anchors and text anchors. The version label is 180×40 at TopRight with text size 18.
+- **Vertigo**, `Vertigo.ts`, lobby UI: a 700×300 TopCenter panel at offset (0, 100), inset background, BottomCenter divider, two title labels at text size 72, and a BottomCenter status label at size 36. These dimensions alone rule out a 160×120 UI coordinate space.
+- **Skirmish**, `Skirmish.ts`, buy menu: zero-sized Center root groups, explicit reparenting, nested category visibility, Center-relative offsets (including negative offsets), independent text alignment, depth, background fill/alpha, and interactive buttons.
+- **modlib**, `code/modlib/index.ts`, custom notifications: TopRight header at offset (50, 250 + slot spacing), size 250×60, text size 30; subtext uses 125×40 and size 20. Positive edge offsets should not simply be interpreted as top-left browser coordinates.
+
+### Drawing foundation
+
+Portal-style widgets must use the Arcade-derived drawing foundation wherever practical, not form a parallel Phaser-native or DOM UI system. Port suitable MIT-licensed Arcade/PXT image primitives and text rendering before independently reimplementing them. Support high-resolution UI drawing surfaces independently of the low-resolution gameplay surface; Arcade-derived does not mean limited to 160×120 or enlarged bitmap text.
+
+Keep widget layout separate from drawing commands so parent-relative anchors, text alignment, visibility, and depth can be tested without a Phaser Scene. Extend the drawing backend for Portal needs such as RGB colors, alpha, and readable high-resolution text as required, preserving the Arcade-compatible indexed-color path. Decide font sources and rendering details during that implementation, with license review. Use Phaser-only facilities where the Arcade-derived layer cannot reasonably provide a capability, and record why; final texture upload/presentation is a natural Phaser responsibility.
+
+The current pizza host's HTML HUD and direct Phaser Graphics pixel adapter are starter presentation, not the target architecture for Portal UI. The outer web page and development controls may remain HTML.
+
+Implement a focused widget subset sufficient for a sample-derived lobby panel and score/timer header: parent-relative layout, the nine anchors, separate text alignment, visibility inheritance, depth, RGB/alpha, and text updates. Then add buttons and interaction for the buy-menu path. Preserve native-sized UI units and readable text rather than drawing the UI into an enlarged Arcade framebuffer. Treat blur, exact font metrics, aspect-ratio behavior, and asset styling as approximations until exercised; no proprietary fonts or artwork are required.
+
+The samples establish the intended widget model and useful dimensions. They do not explicitly declare a root resolution. Check any concrete anchor/scaling discrepancy when it blocks a sample layout, rather than requiring a complete Portal rendering specification up front.
+
+Reference source: the official separately supplied Portal SDK, `code/types/mod/index.d.ts`; do not vendor SDK code, fonts, UI artwork, or game assets without license review. Matching supported UI behavior is distinct from reproducing proprietary visual assets or claiming exact Portal rendering.
+
 ## Simulation contract
 
 The host calls `step(deltaMs)` once per frame. The runtime applies controller input, snapshots sprites and overlap registrations, advances movement, dispatches overlaps, expires sprites, invokes update handlers, then checks countdown expiry. Default countdown expiry freezes subsequent frames; a registered countdown-end handler overrides this behavior. Sprites created during those callbacks can be queried immediately but do not move until the next frame. Destruction immediately removes a sprite from queries and prevents later overlap callbacks involving it.
@@ -26,9 +61,11 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Next work
 
+- Port Arcade/PXT drawing primitives and text support into a high-resolution-capable drawing layer, then add a 1920×1080 reference host with a separate Portal widget layer implementing a sample-derived lobby panel and score/timer header. Keep the pizza compatibility view available. Use SDK sample layouts to drive anchor/scaling behavior and investigate concrete discrepancies as they arise.
+- Track Arcade Shooter gameplay/API coverage as its functionality is ported; preserve the existing surface while adding extensions.
 - Port tilemap storage and wall collision semantics for a small navigable arena.
 - Expand controller support beyond directional state as shooter mechanics need it; keep browser input separate from simulation.
-- Improve browser presentation and pixel-perfect integer scaling; the responsive viewport currently uses Phaser FIT scaling.
+- Improve pixel-art gameplay scaling independently of high-resolution UI text/layout; the pizza viewport currently uses Phaser FIT scaling.
 - Compare representative movement, overlap, projectile, and lifecycle scenarios in the actual Arcade simulator before claiming behavioral parity.
 - Build one playable firing mechanic above the core, then grow the shooter rules.
 

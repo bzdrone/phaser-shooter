@@ -37,4 +37,8 @@ The development host has been exercised in headless Chrome with real Phaser: can
 
 For browser automation importing the host module, use the actual module script URL from the page, including any Vite timestamp query. Importing a second URL for the entry module creates a second Phaser game and invalidates input tests.
 
+## Future Portal UI validation
+
+Keep the pizza compatibility checks at 160×120. When implementing the separate high-resolution UI host, add headless layout checks for parent-relative anchors, independent text alignment, visibility inheritance, and depth. Render sample-derived BombSquad score/timer and Vertigo lobby layouts using the Arcade-derived drawing layer at the 1920×1080 working reference viewport. Check browser scaling and pointer-coordinate conversion separately from world movement and collision; changing UI resolution must not change gameplay speed. Treat screenshot/layout checks as local implementation validation, not proof of identical rendering in Portal.
+
 Also run `npm run build` and `npm run preview` before release; confirm `dist/licenses/` contains the Microsoft, Phaser, and EventEmitter3 notices. The current unoptimized Phaser bundle exceeds Vite's chunk-size warning threshold.

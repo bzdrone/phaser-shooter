@@ -13,6 +13,14 @@ The implementation contains a dependency-free Arcade-derived simulation core, a 
 
 ## Direction
 
+Phaser Shooter is intended to become a **functional superset of Arcade Shooter**, not just a separate recreation. Preserve the Arcade shooter's supported gameplay and creator-facing concepts, then extend them beyond Arcade's constraints. This is a target, not a claim that the shooter has already been ported.
+
+The highest-priority extension is support for **real Battlefield 6 Portal UI concepts and layout expectations**: widget hierarchy, anchors, positions, sizes, and text. The Phaser presentation viewport must accommodate Portal UI coordinates and proportions rather than inheriting Arcade's 160×120 screen limit. Use **1920×1080 (16:9)** as the working shooter/UI reference viewport, scaling it uniformly to the browser. Drive widget behavior and dimensions from the SDK sample experiences: their large panels, anchored headers, and readable text are the implementation reference. This is a development baseline, not a measured claim about Portal's root resolution; refine concrete differences when they arise.
+
+The UI's underlying drawing should also be **Arcade-derived wherever practical**: port image primitives, shapes, text, and compositing from MakeCode Arcade/PXT, then build Portal widget layout and behavior on top. Extend that foundation for high-resolution UI rather than defaulting to a separate Phaser-native or HTML in-game UI. Phaser remains the presentation backend; any capability that needs a Phaser-specific implementation should have an explicit reason.
+
+Keep the Arcade simulation's logical coordinates separate from the presentation/UI viewport. The pizza example deliberately retains its 160×120 compatibility viewport; that example is not the resolution specification for the future shooter or Portal UI layer.
+
 Provide a path beyond MakeCode Arcade without discarding the gameplay functionality and concepts creators already know. The lowest-level implementation should port the MakeCode Arcade functionality needed by the shooter onto Phaser, rather than independently reinventing that behavior. Build the shooter and creator-facing customization on that foundation, with room to grow beyond Arcade's constraints.
 
 This port-first foundation also makes it easier to reuse MIT-licensed code from MakeCode Arcade and PXT. For each borrowed component, verify the upstream file's license, record its source and revision, and retain required copyright and license notices. Do not assume all code or assets in an upstream repository have the same license.
@@ -69,6 +77,6 @@ Supported functionality includes indexed images and image-text parsing, sprite k
 
 ## Phaser integration
 
-Import `PhaserRenderer` from `src/phaser/renderer.js`. In a Phaser Scene's `create()`, construct it with `(this, arcade, palette)`, where `palette` is an array of 16 RGB integers. In `update(time, delta)`, call `arcade.step(delta)` followed by `renderer.render()`. Call `renderer.destroy()` on scene shutdown. Configure the host for a 160×120 logical viewport and pixel-art scaling.
+Import `PhaserRenderer` from `src/phaser/renderer.js`. In a Phaser Scene's `create()`, construct it with `(this, arcade, palette)`, where `palette` is an array of 16 RGB integers. In `update(time, delta)`, call `arcade.step(delta)` followed by `renderer.render()`. Call `renderer.destroy()` on scene shutdown. For the pizza compatibility example, configure the host for a 160×120 logical viewport and pixel-art scaling. Do not use that size as the default for future shooter/Portal UI presentation; map the gameplay view and UI through separate coordinate spaces.
 
 The adapter uses the Scene's Graphics API without importing Phaser. It is covered by a Graphics test double and exercised in the browser example; see VALIDATION.md for browser checks. The core is a selective functionality port, not a full Arcade emulator or a drop-in PXT runtime.
