@@ -1,4 +1,5 @@
 // Arcade-derived image semantics; see THIRD_PARTY_NOTICES.md.
+import { fillRect, drawTransparentImage, print } from './drawing.js';
 export class ArcadeImage {
     #pixels;
 
@@ -38,6 +39,10 @@ export class ArcadeImage {
     }
 
     fill(color) { this.#pixels.fill(color & 15); }
+
+    fillRect(x, y, width, height, color) { fillRect(this, x, y, width, height, color); }
+    drawTransparentImage(source, x, y) { drawTransparentImage(this, source, x, y); }
+    print(text, x, y, color = 1, scale = 1) { print(this, text, x, y, color, scale); }
 
     clone() {
         const copy = new ArcadeImage(this.width, this.height);

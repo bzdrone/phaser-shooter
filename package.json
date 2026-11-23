@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
-    "check": "node --check src/core/image.js && node --check src/core/runtime.js && node --check src/core/controller.js && node --check src/core/info.js && node --check src/examples/chase-the-pizza.js && node --check src/phaser/renderer.js && node --check src/main.js"
+    "check": "node tools/check-syntax.mjs"
   },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"

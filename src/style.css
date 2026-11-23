@@ -15,4 +15,8 @@ button:focus-visible, canvas:focus-visible { outline: 3px solid #fff609; outline
 .controls { color: #d5e4f4; }
 .note { color: #aebdd2; font-size: .9rem; }
 a { color: #9dded3; }
+button:disabled { opacity: .5; cursor: default; }
+.portal-preview main { max-width: 1280px; }
+.portal-preview #game { aspect-ratio: 16 / 9; background: #53616d; }
+.preview-actions { flex-wrap: wrap; justify-content: flex-start; }
 @media (max-width: 480px) { .toolbar { align-items: flex-start; } body { padding: 12px; } }

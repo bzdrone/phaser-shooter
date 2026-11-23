@@ -9,7 +9,7 @@ Open `../project-hub/workspaces/arcade-shooter.code-workspace` to work with both
 - `arcade-shooter`: the existing MakeCode Arcade implementation.
 - `phaser-shooter`: this Phaser implementation.
 
-The implementation contains a dependency-free Arcade-derived simulation core, a Phaser renderer, and a playable browser port of MakeCode Arcade's **Chase the Pizza** tutorial. The shooter itself is not implemented yet.
+The implementation contains a dependency-free Arcade-derived simulation/drawing core, a Phaser renderer, a playable browser port of MakeCode Arcade's **Chase the Pizza** tutorial, and a **Portal mod UI/rules preview**. The playable shooter itself is not implemented yet.
 
 ## Direction
 
@@ -47,9 +47,32 @@ npm run preview  # serve the production build locally
 
 The build includes third-party license notices under `dist/licenses/`. Vite currently warns about the large Phaser bundle; the build still succeeds. Nothing is published by these commands.
 
+## Preview a Portal mod's UI and rules
+
+The development-only `/portal.html` page shows the **actual converted arena from above** underneath the mod's Portal UI. Supply the matching spatial file along with the trusted script and strings. The compound renders as a 25×19-tile arena (400×304 Arcade pixels; 100×76 m in Portal), including rooms, doorways, courtyard cover, and three spawns per team. This is not a first-person Portal renderer.
+
+The page runs the actual converted Arcade deathmatch runtime against simulated players and match events: bot filling and respawns, score updates, the mod's top-centre score panel, and a ten-kill win. You can explore as the human soldier using Arcade controller movement and a simple local solid-tile collision adapter. Firing, bot movement/navigation, networking, terrain height, and Battlefield engine physics are **not** implemented.
+
+With **Node.js 24+**, prepare a script and its strings file, then start Vite:
+
+```sh
+node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> <converted.spatial.json>
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/portal.html` (use the port Vite reports). Click the arena and use **WASD / arrows** to explore; your blue soldier has a white helmet stripe. Walls and cover block movement. Bots are stationary markers. Wait for bots to join, then use **Blue eliminates red**, **Red eliminates blue**, **Advance 6 seconds**, **Pause**, and **Restart**. Eliminations are injected events, not a combat simulation. Advance time to let eliminated players respawn. The pizza example remains at `/`.
+
+Preparation writes only ignored `local/portal-preview/mod.js`; it does not change the input. **This executes trusted JavaScript, not sandboxed uploads. Never prepare unknown scripts.** The tool strips TypeScript using Node's built-in transformer and accepts only the `modlib` import and exported Portal event functions; that is a compatibility restriction, not a security check. Unsupported Portal APIs fail explicitly rather than becoming silent no-ops. Changing the prepared file requires a page reload. No dependencies are added.
+
+The UI is built **on top of Arcade drawing**, not Phaser widgets: shared clipped image primitives, Microsoft's ASCII `font8`, transparent indexed-image blits, and an RGB/alpha extension feed the Portal widget layer. Phaser only uploads/presents the composited surface. The working viewport is 1920×1080, uniformly scaled independently of the 160×120 pizza example. Outer diagnostic controls/roster are HTML, not in-game widgets.
+
+Supported UI: containers and text, parent-relative nine-anchor layout, independent text alignment, position/size/padding, inherited visibility, receiver filtering for the preview player/team, depth, background/text RGB and alpha, label/style updates, recursive deletion, messages and timed notifications. Blur is approximated by a flat fill; ASCII bitmap metrics and scaling are not Portal font parity. Text clips to its own padded box; no wrapping, proprietary fonts, image widgets, interactive in-game buttons, full notification-slot layout, or parent clipping yet. Names must be unique. The level uses its own Arcade-resolution surface and sprite simulation, uniformly fitted beneath the separate 1920×1080 UI surface. The spatial reader supports only the Arcade converter's object-id/team-spawn conventions (up to 50×50 tiles with a perimeter), not arbitrary Portal maps. Omitting the optional spatial argument leaves a UI-only preview with a visible missing-level message.
+
+This harness and its private prepared module are **not included in `npm run build`**; that remains the pizza production build. The loopback-only development server exposes just the prepared module through `/__portal-preview/mod.js` and denies direct access to other `local/` files. Do not expose the development server publicly or publish its local artifacts.
+
 ## Run checks
 
-The simulation tests need only Node.js; building and playing require the installed dependencies.
+The full test suite requires Node.js 24+ for Portal TypeScript preparation, but no installed packages. Building and playing require the existing dependencies. The core/pizza runtime itself retains its Node.js 22.12+ compatibility target.
 
 ```sh
 npm test

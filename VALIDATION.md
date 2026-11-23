@@ -2,7 +2,7 @@
 
 ## Local checks
 
-Requires Node.js 22.12 or newer (or Node.js 24+). Simulation tests need no package installation; browser serving and production builds require `npm ci`.
+Use Node.js 24+ for the full suite and Portal TypeScript preparation. Core/pizza runtime compatibility still targets Node.js 22.12+. Tests need no package installation; browser serving and production builds require the existing dependencies (`npm ci` on a fresh checkout).
 
 ```sh
 npm test
@@ -37,8 +37,22 @@ The development host has been exercised in headless Chrome with real Phaser: can
 
 For browser automation importing the host module, use the actual module script URL from the page, including any Vite timestamp query. Importing a second URL for the entry module creates a second Phaser game and invalidates input tests.
 
-## Future Portal UI validation
+## Portal UI and mod preview
 
-Keep the pizza compatibility checks at 160×120. When implementing the separate high-resolution UI host, add headless layout checks for parent-relative anchors, independent text alignment, visibility inheritance, and depth. Render sample-derived BombSquad score/timer and Vertigo lobby layouts using the Arcade-derived drawing layer at the 1920×1080 working reference viewport. Check browser scaling and pointer-coordinate conversion separately from world movement and collision; changing UI resolution must not change gameplay speed. Treat screenshot/layout checks as local implementation validation, not proof of identical rendering in Portal.
+`npm test` checks Arcade rectangle clipping, transparent blits, shared indexed/RGBA font pixels, source-over alpha compositing, all nine parent-relative anchors, inward edge offsets, independent text alignment, inherited visibility, recursive deletion, parent-cycle rejection, text clipping, depth, dirty-surface rendering, and reference-coordinate conversion through letterboxing. A renderer test checks pixel upload and resource disposal without Phaser drawing/text APIs.
+
+The mod-harness tests compile a synthetic TypeScript namespace/event fixture with Node's transformer and run its real exported events, checking score changes, win, message substitution, target filtering, expiry, isolation, and unsupported APIs. A separate local integration check runs the prepared **converted deathmatch** mod through bot filling, repeated respawns, score-panel updates, and a ten-kill win. It is explicitly skipped when `local/portal-preview/mod.js` is absent. Prepare the current converted deathmatch before running it; this test expects its `arcade-score` widget and first-to-ten rules, not arbitrary mods.
+
+Arena tests reconstruct converter wall/cover tiles and team spawns, reject unsupported spatial input, check transparent world rendering independently of the UI viewport, and exercise Arcade controller movement, wall/cover/boundary blocking, pause, and redeployment. The simple collision adapter can stop within one two-pixel substep of a tile edge; it is not full Arcade collision parity.
+
+For a real-browser check, first prepare the deathmatch script **and compound spatial file** as described in README.md, then use an already installed Puppeteer module (no dependency is installed by the check):
+
+```sh
+PUPPETEER_MODULE=<path-to-existing-puppeteer> ARCADE_BROWSER=<chrome-executable> node tools/check-portal-browser.mjs
+```
+
+The checker creates and closes its own loopback Vite server and browser. It uses an ignored profile and writes screenshots under `local/portal-preview/browser/`. It checks real Phaser canvas dimensions, the actual 25×19 compound (136 wall and 12 cover tiles, four soldier markers), uploaded world/UI texture pixels, keyboard exploration, the actual mod's initial panel and subsequent score, injected eliminations, ten-kill win, one persistent score panel, restart, desktop/narrow layouts, and browser errors. Inspect `desktop.png`, `win.png`, and `narrow.png`; state assertions alone cannot prove pixels were displayed. The prepared deathmatch has been exercised in headless Chrome, and the desktop panel was visually inspected. This does not establish Portal visual or gameplay parity.
+
+Manual check: open `/portal.html`, verify the larger compound and all six team spawn markers, explore with WASD/arrows, and confirm walls and cover block movement. Wait for four players, pause, inject kills for both teams, advance through respawns, and restart repeatedly. Confirm one canvas, no stale score/actors, a high-contrast readable panel, and no console errors. The actual compound layout and desktop screenshot have been checked; natural play, combat, navigation, in-game button interaction, blur, wrapping, full notification slots, and exact Portal fonts/scaling are not implemented. Keep the pizza compatibility checks at 160×120. Future fixtures should exercise the SDK sample-derived lobby and timer at the separate 1920×1080 UI baseline.
 
 Also run `npm run build` and `npm run preview` before release; confirm `dist/licenses/` contains the Microsoft, Phaser, and EventEmitter3 notices. The current unoptimized Phaser bundle exceeds Vite's chunk-size warning threshold.

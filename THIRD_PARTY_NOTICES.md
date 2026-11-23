@@ -18,7 +18,13 @@ These are selective adaptations, not unmodified upstream files. PXT globals, fib
 
 `src/core/controller.js` selectively adapts default directional movement and controlled-sprite bindings from `libs/game/controller.ts`. `src/core/info.js` adapts score and deadline-based countdown operations from `libs/game/info.ts`, without the upstream HUD implementation.
 
-`src/core/image.js` is a local indexed-color storage implementation supporting the image semantics needed by this subset; no upstream native image implementation is copied. `src/phaser/renderer.js` is a local adapter using Phaser's public Graphics API.
+`src/core/image.js` is a local indexed-color storage implementation supporting the image semantics needed by this subset; it now exposes the shared drawing operations below. `src/phaser/renderer.js` is a local adapter using Phaser's public Graphics API.
+
+`src/core/drawing.js` selectively adapts clipped rectangle and transparent-image semantics from `libs/screen/image.cpp` (`fillRect`, `drawTransparentImage`) and column-major glyph drawing, control-character handling, and newline advancement from `libs/screen/text.ts` (`helpers.imagePrint`). Storage, clipping loops, and fractional-size rasterization are local JavaScript adaptations, not native-image or fixed-point parity. `src/core/font8.js` contains only the ASCII glyph subset (U+0020–U+007E) of that file's Microsoft `image.font8`, with the original MIT notice retained. It does not include `font5`, `font12`, Source Han Sans assets, or Portal fonts. Unknown characters use the question-mark glyph rather than Arcade's blank fallback.
+
+`src/core/rgba-image.js` is a local RGB/alpha extension of that same drawing contract, sharing the ported primitives and font. `src/phaser/surface-renderer.js` uses Phaser only for canvas-texture upload/presentation; no Phaser text or widget drawing is used in the Portal UI surface.
+
+The Portal widget API adapter and event harness are local implementations based on the public interfaces of the separately supplied Portal SDK 2.1.2.0 and the layout observations in PLAN.md. No SDK implementation, proprietary UI art, fonts, or game assets are bundled. `src/portal/arena.js` uses locally drawn geometric tiles/soldier markers and the existing Arcade image/sprite/controller port; its converter-specific spatial reader and simple solid-cell collision adapter are local implementations, not copied Portal meshes, assets, or native Arcade tile physics.
 
 ## MakeCode Arcade — Chase the Pizza
 

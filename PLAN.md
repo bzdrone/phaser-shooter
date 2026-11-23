@@ -12,13 +12,19 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 - `src/core/info.js`: score and deadline-based countdown state.
 - `src/phaser/renderer.js`: presentation-only adapter receiving a Phaser Scene and palette.
 - `src/examples/chase-the-pizza.js`: selective port of the MakeCode tutorial, including sprite art.
-- `src/main.js`: Phaser browser host, keyboard bridge, HUD, and restart lifecycle. Vite supplies development serving and production bundling.
+- `src/main.js`: pizza browser host, keyboard bridge, HUD, and restart lifecycle. Vite supplies development serving and production bundling.
+- `src/core/drawing.js`, `font8.js`, `rgba-image.js`: Arcade-derived clipped drawing and bitmap text shared by indexed gameplay images and the high-resolution RGB/alpha UI surface.
+- `src/portal/ui.js`: dependency-free Portal widget hierarchy, layout, styles, and software rasterization.
+- `src/portal/arena.js`: converter-specific spatial-to-tile reader and top-down arena exploration. An Arcade image and sprites render walls, cover, spawns, and soldiers on an independent world surface. The local substep/AABB collision adapter treats wall and cover tiles as solid; it is not a general PXT tilemap or Portal physics port. Bots are stationary markers linked to the mod's actual simulated deployment/death events.
+- `src/portal/preview.js`: deterministic player/event/time harness for a prepared mod; simulated bot seats, health/loadout state, messages, scores, and match end, not combat or navigation.
+- `tools/prepare-portal.mjs`: explicit trusted TypeScript-to-JavaScript preparation into ignored local storage using Node's built-in transformer.
+- `src/portal-main.js`, `portal.html`: development-only 1920×1080 preview host and external event controls. `src/phaser/surface-renderer.js` only uploads the Arcade-composited pixels. Vite exposes the prepared module through one development endpoint, excludes local files from its watcher, and denies direct local-file serving.
 
 Keep upstream provenance in THIRD_PARTY_NOTICES.md. Preserve the MIT notice when adapting upstream code. Distinguish source-derived expected behavior from runtime comparisons against Arcade.
 
 ## Superset and Portal UI target
 
-The product target is a functional superset of Arcade Shooter: retain its gameplay and creator-facing functionality, then extend it. Current implementation is only the simulation foundation and pizza compatibility example, not that completed superset.
+The product target is a functional superset of Arcade Shooter: retain its gameplay and creator-facing functionality, then extend it. Current implementation is the simulation/drawing foundation, pizza compatibility example, and a focused Portal mod UI/event preview, not that completed superset.
 
 Real Battlefield 6 Portal UI support is the highest-priority extension. Do not constrain its widget layout or text to a 160×120 framebuffer. Maintain separate coordinate spaces:
 
@@ -45,7 +51,7 @@ Keep widget layout separate from drawing commands so parent-relative anchors, te
 
 The current pizza host's HTML HUD and direct Phaser Graphics pixel adapter are starter presentation, not the target architecture for Portal UI. The outer web page and development controls may remain HTML.
 
-Implement a focused widget subset sufficient for a sample-derived lobby panel and score/timer header: parent-relative layout, the nine anchors, separate text alignment, visibility inheritance, depth, RGB/alpha, and text updates. Then add buttons and interaction for the buy-menu path. Preserve native-sized UI units and readable text rather than drawing the UI into an enlarged Arcade framebuffer. Treat blur, exact font metrics, aspect-ratio behavior, and asset styling as approximations until exercised; no proprietary fonts or artwork are required.
+The focused widget subset now implements containers/text, parent-relative layout, the nine anchors, separate text alignment, visibility inheritance, depth, RGB/alpha, and text updates. The converted deathmatch mod creates its own score panel through this API, and injected elimination events run its actual rules. No shooter gameplay is implied. Next exercise larger sample-derived lobby/timer layouts, then add buttons and interaction for the buy-menu path. Preserve native-sized UI units and readable text rather than drawing the UI into an enlarged Arcade framebuffer. Treat blur, exact font metrics, aspect-ratio behavior, and asset styling as approximations until exercised; no proprietary fonts or artwork are required.
 
 The samples establish the intended widget model and useful dimensions. They do not explicitly declare a root resolution. Check any concrete anchor/scaling discrepancy when it blocks a sample layout, rather than requiring a complete Portal rendering specification up front.
 
@@ -61,9 +67,9 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Next work
 
-- Port Arcade/PXT drawing primitives and text support into a high-resolution-capable drawing layer, then add a 1920×1080 reference host with a separate Portal widget layer implementing a sample-derived lobby panel and score/timer header. Keep the pizza compatibility view available. Use SDK sample layouts to drive anchor/scaling behavior and investigate concrete discrepancies as they arise.
+- Extend the initial Arcade-derived drawing/Portal widget layer with sample-derived lobby and timer fixtures, then interactive buttons. Keep the pizza compatibility view available. Compare the existing deathmatch panel against its real Portal screenshot; current 1920×1080 coordinates, inward edge offsets, bitmap font metrics, flat blur approximation, and uniform scaling are working conventions, not measured Portal parity.
 - Track Arcade Shooter gameplay/API coverage as its functionality is ported; preserve the existing surface while adding extensions.
-- Port tilemap storage and wall collision semantics for a small navigable arena.
+- Extend the converter-specific arena explorer toward a general Arcade-derived tilemap/collision implementation, then add shooting and bot navigation so eliminations can come from gameplay rather than external event controls.
 - Expand controller support beyond directional state as shooter mechanics need it; keep browser input separate from simulation.
 - Improve pixel-art gameplay scaling independently of high-resolution UI text/layout; the pizza viewport currently uses Phaser FIT scaling.
 - Compare representative movement, overlap, projectile, and lifecycle scenarios in the actual Arcade simulator before claiming behavioral parity.
@@ -71,4 +77,4 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Deliberate limits
 
-No PXT compiler or Blocks, fixed-point precision parity, PXT image-literal syntax, friction, tilemaps, wall collisions, camera scrolling, scaling/rotation, sprite following, effects, audio, scene stack, fibers, or update intervals yet. Image text is parsed explicitly rather than through PXT tagged literals. The game-over display is an HTML status, not Arcade's game-over UI. Projectiles only support creation from another sprite; destroy-on-wall requires the future wall implementation. Pixel overlaps use floored top-left coordinates. The simplified substep algorithm is not swept collision detection and does not guarantee every grazing or very small fast-moving collision is detected. All-pairs overlap checking and per-pixel Graphics drawing prioritize clarity over scale.
+No PXT compiler or Blocks, fixed-point precision parity, PXT image-literal syntax, friction, general PXT tilemaps/wall collision parity, camera scrolling, scaling/rotation, sprite following, effects, audio, scene stack, fibers, or update intervals yet. Image text is parsed explicitly rather than through PXT tagged literals. The game-over display is an HTML status, not Arcade's game-over UI. Projectiles only support creation from another sprite; destroy-on-wall requires the future wall implementation. Pixel overlaps use floored top-left coordinates. The simplified substep algorithm is not swept collision detection and does not guarantee every grazing or very small fast-moving collision is detected. All-pairs overlap checking and per-pixel Graphics drawing prioritize clarity over scale.
