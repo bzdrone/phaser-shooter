@@ -1,5 +1,6 @@
 import { createWorldApi } from './api.js';
 import { CaptureSystem } from './capture.js';
+import { CombatSystem } from './combat.js';
 import { PortalHost } from './host.js';
 import { PortalUI } from './ui.js';
 import { World, vec } from './world.js';
@@ -7,11 +8,12 @@ import { World, vec } from './world.js';
 /** Metres per second for `mod.MoveSpeed` values (estimates, not measurements). */
 const MOVE_SPEED = { Walk: 2.5, Run: 5, Sprint: 7 };
 const ARRIVED = 3; // metres
+const HUMAN_SPEED = 6; // m/s: an estimate of a Portal sprint, matching PORTAL_HUMAN_SPEED in the shooter
 
 /**
  * One simulated Portal match: a world built from a spatial file, a rules script running on a virtual clock, capture
- * points, and scripted soldiers that follow the script's AI orders. There is no combat or navigation: soldiers walk in
- * straight lines and deaths only happen through `mod.DealDamage` or explicit calls.
+ * points, scripted soldiers that follow the script's AI orders, and a simple stand-in for combat (see combat.js). There is
+ * no navigation: soldiers walk in straight lines.
  */
 export class PortalSimulation {
     constructor({ strings = {}, spatial, seed = 1, probe = false } = {}) {
@@ -24,9 +26,14 @@ export class PortalSimulation {
         this.winner = undefined;
         this.botRequests = [];
         this.time = 0;
+        this.human = undefined; // the soldier the user controls
+        this.input = { x: 0, z: 0 }; // desired direction, each component -1..1
+        this.firing = false; // the controlled soldier shoots the nearest enemy in range while true
+        this.respawnDelay = 5; // seconds before a dead soldier redeploys (assumption: Portal's default is a few seconds)
 
         this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true });
         this.capture = new CaptureSystem(this.world, (name, ...args) => this.fire(name, ...args));
+        this.combat = new CombatSystem(this);
         this.host = new PortalHost({ strings, seed, probe, families: [this.ui.api, createWorldApi(this.world, this)] });
         this.host.track('Player', () => this.world.players);
         this.host.track('Team', () => this.world.teams.slice(1));
@@ -45,6 +52,19 @@ export class PortalSimulation {
         return (spawn?.position ?? hq?.position ?? vec());
     }
 
+    /**
+     * Where a soldier of `team` deploys: one of the infantry spawn points of a capture point the team owns, else the HQ.
+     * (Assumption: Portal's deploy screen offers owned objectives; the real choice is the player's.)
+     */
+    deployPosition(team) {
+        const spawns = this.world.all('CapturePoint')
+            .filter(point => point.owner === team)
+            .flatMap(point => point[`InfantrySpawnPoints_Team${team.id}`] ?? [])
+            .filter(spawn => spawn?.position);
+        if (!spawns.length) return this.spawnPosition(team);
+        return spawns[Math.floor(this.host.core.random() * spawns.length)].position;
+    }
+
     addSoldier({ team, ai = true, name } = {}) {
         return this.world.addPlayer({ team, ai, name, position: this.spawnPosition(this.world.team(team)) });
     }
@@ -52,7 +72,8 @@ export class PortalSimulation {
     async deploy(player) {
         player.alive = true;
         player.health = player.maxHealth;
-        player.position = { ...this.spawnPosition(player.team) };
+        player.position = { ...this.deployPosition(player.team) };
+        player.cooldown = 0;
         await this.fire('OnPlayerDeployed', player);
     }
 
@@ -80,11 +101,36 @@ export class PortalSimulation {
     damage(player, amount, giver = player) {
         if (!player.alive) return;
         player.health -= amount;
+        this.fire('OnPlayerDamaged', player, giver, 'Default', 0);
         if (player.health > 0) return;
         player.health = 0;
         player.alive = false;
+        player.diedAt = this.time;
         this.fire('OnPlayerDied', player, giver, 'Default', 0);
         this.fire('OnPlayerEarnedKill', giver, player, 'Default', 0);
+    }
+
+    /**
+     * Dead soldiers redeploy after the respawn delay. AI soldiers whose spawner was told `mod.AISetUnspawnOnDead(spawner, true)`
+     * instead leave the game after the spawner's unspawn delay (`mod.SetUnspawnDelayInSeconds`, default 3 s here). Without that
+     * call, AI stay in the game and redeploy like players: the SDK describes the option as whether AI "will leave the game
+     * after they are killed".
+     */
+    async cleanUpDead() {
+        for (const player of this.world.players.filter(p => !p.alive && p.diedAt !== undefined)) {
+            const waited = this.time - player.diedAt;
+            const spawner = player.spawner;
+            if (player.ai && spawner?.unspawnOnDead) {
+                if (waited < (spawner.unspawnDelay ?? 3)) continue;
+                this.world.removePlayer(player);
+                await this.fire('OnPlayerUndeploy', player);
+                await this.fire('OnPlayerLeaveGame', player.id);
+            } else if (waited >= this.respawnDelay) {
+                player.diedAt = undefined;
+                await this.fire('OnPlayerUndeploy', player);
+                await this.deploy(player);
+            }
+        }
     }
     end(winner) {
         if (this.ended) return;
@@ -99,15 +145,25 @@ export class PortalSimulation {
             const bot = this.world.addPlayer({ team: team.id, ai: true, name: request.name ? this.host.core.messageText(request.name) : 'Bot',
                 position: { ...(request.spawner?.position ?? vec()) } });
             bot.alive = true;
+            bot.spawner = request.spawner;
             await this.fire('OnPlayerJoinGame', bot);
             await this.fire('OnSpawnerSpawned', bot, request.spawner);
             await this.fire('OnPlayerDeployed', bot);
         }
     }
 
-    /** Scripted soldiers walk straight toward the position of their current order. */
+    /** The controlled soldier moves with `input`; scripted soldiers walk straight toward the position of their current order. */
     moveSoldiers(dt) {
         for (const player of this.world.alivePlayers()) {
+            if (player.engaging?.alive) continue; // fighting: AI soldiers stop to shoot
+            if (player === this.human) {
+                const length = Math.hypot(this.input.x, this.input.z);
+                if (length > 0) {
+                    const step = (HUMAN_SPEED * dt) / Math.max(1, length);
+                    player.position = { x: player.position.x + this.input.x * step, y: player.position.y, z: player.position.z + this.input.z * step };
+                }
+                continue;
+            }
             const order = player.behavior;
             if (!order?.position) continue;
             const speed = MOVE_SPEED[player.moveSpeed] ?? MOVE_SPEED.Run;
@@ -136,6 +192,8 @@ export class PortalSimulation {
             this.time += dt;
             this.moveSoldiers(dt);
             this.capture.update(dt);
+            this.combat.update(dt);
+            await this.cleanUpDead();
             await this.spawnRequestedBots();
             await this.host.advance(dt, dt);
         } while (left > 1e-9);

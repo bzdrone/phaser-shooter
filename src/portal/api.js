@@ -10,7 +10,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetCameraTypeForAll', 'SetHUDTicker', 'SetAllObjectivesUIEnabled',
     'SetScoreboardType', 'SetScoreboardHeader', 'SetScoreboardColumnNames', 'SetScoreboardColumnWidths', 'SetScoreboardPlayerValues',
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
-    'EnableVFX', 'SkipManDown', 'SetUnspawnDelayInSeconds', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
+    'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
     'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
@@ -110,6 +110,8 @@ export function createWorldApi(world, sim) {
         AIBattlefieldBehavior: player => { player.behavior = { kind: 'battlefield' }; },
         AISetMoveSpeed: (player, speed) => { player.moveSpeed = speed; },
         AISetTarget: (player, target) => { player.target = target; },
+        AISetUnspawnOnDead: (spawner, enabled) => { spawner.unspawnOnDead = Boolean(enabled); },
+        SetUnspawnDelayInSeconds: (spawner, seconds) => { spawner.unspawnDelay = seconds; },
     };
     for (const name of ACCEPTED_AND_IGNORED) if (!(name in api)) api[name] = () => undefined;
     return api;

@@ -25,6 +25,14 @@ const SOLDIER = `
     .8....8.
 `;
 
+/** The soldier sprite: blue by default, red when `red`; a white helmet stripe marks the controlled soldier. */
+export function createSoldierImage({ red = false, human = false } = {}) {
+    const picture = ArcadeImage.fromText(SOLDIER);
+    if (red) picture.replace(8, 2);
+    if (human) for (let px = 2; px <= 5; px++) picture.setPixel(px, 0, 1);
+    return picture;
+}
+
 export class Soldier {
     constructor(sprite, health, pathing) {
         this.sprite = sprite;
@@ -195,10 +203,8 @@ export class Shooter {
                 return other && Math.abs(other.x - x) < 12 && Math.abs(other.y - y) < 12;
             });
             if (occupied) continue;
-            const picture = ArcadeImage.fromText(SOLDIER);
-            if (owner.team === 1) picture.replace(8, 2);
-            // White helmet stripe distinguishes the human from the blue bot.
-            if (owner.human) for (let px = 2; px <= 5; px++) picture.setPixel(px, 0, 1);
+            // The white helmet stripe distinguishes the human from the blue bot.
+            const picture = createSoldierImage({ red: owner.team === 1, human: owner.human });
             const sprite = this.arcade.sprites.create(picture, this.soldierKind);
             sprite.setPosition(location.x, location.y);
             const soldier = new Soldier(sprite, this.soldierHealth, this.pathing);

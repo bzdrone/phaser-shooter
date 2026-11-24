@@ -104,7 +104,22 @@ await sim.step(30);                                        // 30 simulated secon
 
 What runs: a virtual clock where `mod.Wait` and `modlib.WaitUntil` suspend a rule; `Ongoing*` rules evaluated every tick with edge-triggered condition states, and event rules that fire on every event; `modlib` array and condition helpers; global and per-object variables; arrays, math, vectors, messages; teams, soldiers, and the spatial objects (capture points, HQs, spawners, sectors, interact points, area triggers, MCOMs); capture points (neutralize, then capture, contested points hold); game mode scores and end; AI spawning with scripted soldiers that walk straight to the position of their `AIMoveToBehavior` / `AIDefendPositionBehavior` order and fire `OnAIMoveToSucceeded`; and the Portal UI widget layer. A short list of sound, music, camera, scoreboard, vehicle and equipment calls is accepted and ignored (`ACCEPTED_AND_IGNORED` in `src/portal/api.js`).
 
-Not implemented: combat between soldiers, navigation, vehicles, terrain, scoreboard and audio behaviour, and rendering the map. Capture timing defaults, movement speeds and the initial value of an unset variable are estimates; see [PLAN.md](PLAN.md).
+Combat is a simple stand-in (`src/portal/combat.js`): hitscan shots at the nearest enemy in range with a cooldown and a hit chance that falls with distance, no line of sight, cover or navigation. Dead soldiers redeploy after five seconds at a spawn point of a capture point their team owns (else the HQ), unless the AI's spawner was told to unspawn on death. The shooter engine in `src/shooter/` has real projectile combat and bot pathing but is built for two teams of two on small tile maps; generalising it to many soldiers and large maps is the intended replacement for this stand-in.
+
+Not implemented: navigation, vehicles, terrain, scoreboard and audio behaviour. Capture timing defaults, movement speeds and the initial value of an unset variable are estimates; see [PLAN.md](PLAN.md).
+
+### Watch and play it
+
+The development-only `/conquest.html` page follows your soldier from above, like the deathmatch: the same pixel-art soldier sprites (your white helmet stripe, blue and red teams), floor tile and palette, drawn at Arcade resolution (4 px per metre) and scaled by a whole factor to the 1920×1080 Portal UI reference, so UI drawn at native resolution lines up with the world. The default view is 240×135 pixels (60 × 34 m, scaled ×8); **Z / X** or the Zoom buttons step through 40 × 22 m to 80 × 45 m, and **M** or Overview shows the whole map. The script's own Portal UI is drawn over the world, plus a stand-in for the game's native HUD (team tickets and your health) built from ordinary Portal UI widgets. Prepare the script with the full map, then start the dev server:
+
+```sh
+node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.json> --map   # writes local/portal-preview/conquest.js
+npm run dev
+```
+
+Open `http://127.0.0.1:5173/conquest.html` (use the port Vite reports). **WASD / arrows** move your soldier at about 6 m/s; hold **Space** or **J** to shoot the nearest enemy within 60 m (auto-aim). Pause, Slower and Faster (×1 to ×64) control time. The map has no terrain, only the experience's objects drawn as markers on the combat area's floor, and soldiers walk straight lines.
+
+Without a browser, `node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-nearest-fight]` runs the prepared module headlessly and writes a 1920×1080 PNG of what the page shows.
 
 ## Run checks
 
