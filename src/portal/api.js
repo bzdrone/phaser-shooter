@@ -1,0 +1,116 @@
+import { vec } from './world.js';
+
+/**
+ * `mod` functions that scripts call for sound, music, camera, scoreboard, vehicle and equipment setup. They are accepted
+ * and ignored so that a script can run; nothing in the simulator reproduces them yet. Keep this list honest: remove a name
+ * when it gains an implementation.
+ */
+export const ACCEPTED_AND_IGNORED = [
+    'PlayVO', 'PlaySound', 'StopSound', 'PlayMusic', 'LoadMusic', 'SetMusicParam', 'EnableScreenEffect', 'EnableInputRestriction',
+    'SetCameraTypeForAll', 'SetHUDTicker', 'SetAllObjectivesUIEnabled',
+    'SetScoreboardType', 'SetScoreboardHeader', 'SetScoreboardColumnNames', 'SetScoreboardColumnWidths', 'SetScoreboardPlayerValues',
+    'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
+    'EnableVFX', 'SkipManDown', 'SetUnspawnDelayInSeconds', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
+    'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
+];
+
+const isTeam = value => value?.type === 'Team';
+const isMessage = value => value !== null && typeof value === 'object' && (value.stringKey !== undefined || 'text' in value);
+
+/**
+ * The object-aware part of `mod`: teams, players, spatial lookups, capture points, game mode, AI spawning and behaviour.
+ * `sim` supplies game state and actions (scores, spawning, killing, ending the match).
+ */
+export function createWorldApi(world, sim) {
+    const lookup = type => objId => world.find(type, objId);
+    const api = {
+        // teams and players
+        GetTeam: value => (typeof value === 'number' ? world.team(value) : value?.team),
+        AllPlayers: () => world.players.slice(),
+        IsPlayerValid: player => Boolean(player) && world.players.includes(player),
+        IsFaction: (team, faction) => team.faction === faction,
+        SetTeam: (player, team) => { player.team = team; },
+        IsSoldierClass: (player, soldierClass) => player.soldierClass === soldierClass,
+        GetSoldierState: (player, state) => {
+            if (state === 'IsAlive') return player.alive;
+            if (state === 'IsAISoldier') return player.ai;
+            if (state === 'IsInVehicle') return player.inVehicle;
+            if (state === 'GetPosition' || state === 'EyePosition') return player.position;
+            if (state === 'GetLinearVelocity') return vec();
+            return false;
+        },
+        ClosestPlayerTo: (position, team) => {
+            let best, bestDistance = Infinity;
+            for (const player of world.alivePlayers()) {
+                if (team && player.team !== team) continue;
+                const d = Math.hypot(player.position.x - position.x, player.position.y - position.y, player.position.z - position.z);
+                if (d < bestDistance) { best = player; bestDistance = d; }
+            }
+            return best;
+        },
+        Teleport: (player, position) => { player.position = position; },
+        UndeployPlayer: player => sim.undeploy(player),
+        DealDamage: (player, amount, giver) => sim.damage(player, amount, giver),
+        EventDeathTypeCompare: (a, b) => a === b,
+
+        // positions
+        GetObjectPosition: object => object.position,
+        GetObjectRotation: object => object.rotation ?? vec(),
+
+        // spatial objects
+        GetCapturePoint: lookup('CapturePoint'),
+        GetHQ: lookup('HQ'),
+        GetSpawner: lookup('Spawner'),
+        GetVehicleSpawner: lookup('VehicleSpawner'),
+        GetSector: lookup('Sector'),
+        GetInteractPoint: lookup('InteractPoint'),
+        GetMCOM: lookup('MCOM'),
+        GetAreaTrigger: lookup('AreaTrigger'),
+        GetSpatialObject: objId => world.spatialObject(objId),
+        AllCapturePoints: () => world.all('CapturePoint'),
+        AllVehicles: () => [],
+        GetAllPlayersInVehicle: () => [],
+        GetVehicleFromPlayer: () => undefined,
+        GetVehicleState: () => false,
+        GetVFX: objId => ({ type: 'VFX', id: objId, enabled: false }),
+        SpawnObject: (asset, position) => ({ type: 'Object', id: -1, asset, position }),
+
+        // capture points and objectives
+        GetCurrentOwnerTeam: point => point.owner,
+        GetPreviousOwnerTeam: point => point.previousOwner,
+        GetOwnerProgressTeam: point => point.progressTeam,
+        GetCaptureProgress: point => point.progress,
+        GetPlayersOnPoint: point => sim.capture.playersOn(point),
+        SetCapturePointCapturingTime: (point, seconds) => { point.captureTime = seconds; },
+        SetCapturePointNeutralizationTime: (point, seconds) => { point.neutralizeTime = seconds; },
+        SetMaxCaptureMultiplier: (point, multiplier) => { point.maxMultiplier = multiplier; },
+        SetCapturePointOwner: (point, team) => sim.capture.setOwner(point, team),
+        EnableGameModeObjective: (objective, enabled) => { objective.enabled = Boolean(enabled); },
+        EnableHQ: (hq, enabled) => { hq.enabled = Boolean(enabled); },
+
+        // game mode
+        SetGameModeCriteria: criteria => { sim.criteria = criteria; },
+        SetGameModeTargetScore: score => { sim.targetScore = score; },
+        GetTargetScore: () => sim.targetScore,
+        SetGameModeInitialScore: (team, score) => { sim.scores.set(team, score); },
+        SetGameModeScore: (target, score) => { sim.scores.set(target, score); },
+        GetGameModeScore: target => sim.scores.get(target) ?? 0,
+        PauseGameModeTime: paused => { sim.timePaused = Boolean(paused); },
+        EndGameMode: winner => sim.end(winner),
+
+        // AI: spawning and (simulated) behaviour
+        SpawnAIFromAISpawner: (spawner, ...rest) => sim.requestBot(spawner, {
+            team: rest.find(isTeam), name: rest.find(isMessage), soldierClass: rest.find(value => typeof value === 'string'),
+        }),
+        AIMoveToBehavior: (player, position) => { player.behavior = { kind: 'moveTo', position }; },
+        AIValidatedMoveToBehavior: (player, position) => { player.behavior = { kind: 'moveTo', position, validated: true }; },
+        AIDefendPositionBehavior: (player, position, minDistance, maxDistance) => {
+            player.behavior = { kind: 'defend', position, minDistance, maxDistance };
+        },
+        AIBattlefieldBehavior: player => { player.behavior = { kind: 'battlefield' }; },
+        AISetMoveSpeed: (player, speed) => { player.moveSpeed = speed; },
+        AISetTarget: (player, target) => { player.target = target; },
+    };
+    for (const name of ACCEPTED_AND_IGNORED) if (!(name in api)) api[name] = () => undefined;
+    return api;
+}

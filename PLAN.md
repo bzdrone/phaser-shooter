@@ -19,6 +19,8 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 - `src/portal/ui.js`: dependency-free Portal widget hierarchy, layout, styles, and software rasterization.
 - `src/portal/arena.js`: converter-specific spatial-to-tile reader and top-down arena exploration. An Arcade image and sprites render walls, cover, spawns, and soldiers on an independent world surface. The local substep/AABB collision adapter treats wall and cover tiles as solid; it is not a general PXT tilemap or Portal physics port. Bots are stationary markers linked to the mod's actual simulated deployment/death events.
 - `src/portal/preview.js`: deterministic player/event/time harness for a prepared mod; simulated bot seats, health/loadout state, messages, scores, and match end, not combat or navigation.
+- `src/portal/scheduler.js`, `modlib.js`, `core-api.js`, `host.js`: the rules runtime, independent of Phaser. A virtual-time scheduler (`mod.Wait`), the `modlib` helpers and condition states, the object-independent `mod` API (variables, arrays, math, vectors, messages), and a host that loads a prepared script, ticks its Ongoing rules and dispatches events. Strict mode throws on an unimplemented `mod` function; probe mode records it.
+- `src/portal/world.js`, `capture.js`, `api.js`, `simulation.js`: the Portal object model built from a spatial file (teams, soldiers, capture points, HQs, spawners, sectors, ...), capture point rules, the object-aware `mod` API, and `PortalSimulation`, which ties these to the Portal UI layer and moves scripted soldiers. `tools/probe-portal.mjs` runs a script headlessly and reports what it still needs.
 - `tools/prepare-portal.mjs`: explicit trusted TypeScript-to-JavaScript preparation into ignored local storage using Node's built-in transformer.
 - `src/portal-main.js`, `portal.html`: development-only 1920×1080 preview host and external event controls. `src/phaser/surface-renderer.js` only uploads the Arcade-composited pixels. Vite exposes the prepared module through one development endpoint, excludes local files from its watcher, and denies direct local-file serving.
 
@@ -81,6 +83,16 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 - Improve pixel-art gameplay scaling independently of high-resolution UI text/layout; the pizza viewport currently uses Phaser FIT scaling.
 - Compare representative movement, overlap, projectile, and lifecycle scenarios in the actual Arcade simulator before claiming behavioral parity.
 - Build one playable firing mechanic above the core, then grow the shooter rules.
+
+## Portal rules runtime: behaviour and assumptions
+
+Behaviour was taken from how the working Conquest, Breakthrough and Rush experiences use their rules (they ran as blocks in the real game), not from measurement here:
+
+- **Ongoing rules are edge triggered** (they fire when their condition becomes true, per object); **event rules are not** (they run on every event whose conditions hold).
+- **Ongoing rules tick once before `OnGameModeStarted`**: those experiences initialise the variables that `OnGameModeStarted` reads in an Ongoing rule.
+- Rules continue after `mod.Wait` on the simulated clock; a call to another subroutine is not awaited by its caller.
+
+Estimates, not measurements: default capture and neutralization time (10 s) and maximum capture multiplier (1); walk, run and sprint speeds for scripted soldiers (2.5, 5 and 7 m/s); a variable that was never set reads as 0; soldiers walk straight lines with no collision; `AllPlayers` includes soldiers that are not deployed. Keep these distinct from observed behaviour.
 
 ## Deliberate limits
 

@@ -83,6 +83,29 @@ Supported UI: containers and text, parent-relative nine-anchor layout, independe
 
 This harness and its private prepared module are **not included in `npm run build`**; the production build contains the pizza example and the deathmatch page. The loopback-only development server exposes just the prepared module through `/__portal-preview/mod.js` and denies direct access to other `local/` files. Do not expose the development server publicly or publish its local artifacts.
 
+## Run a Portal rules script against a map
+
+`src/portal/` also contains a headless runtime for **converted Portal rules scripts** (a rules workspace converted to TypeScript, with its strings file) running against the experience's spatial map. It is independent of Phaser and the Arcade drawing layer, and is tested without a browser.
+
+```sh
+node tools/probe-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.json> [seconds] [soldiersPerTeam]
+```
+
+The probe runs the script for the given simulated time and lists any `mod` function it calls that the simulator does not implement, plus script errors. **This executes trusted JavaScript, not sandboxed uploads.**
+
+```js
+import { PortalSimulation } from './src/portal/simulation.js';
+const sim = new PortalSimulation({ strings, spatial });   // spatial: parsed .spatial.json
+sim.load(createEvents);                                    // from tools/prepare-portal.mjs
+sim.addSoldier({ team: 1, ai: false });
+await sim.start();                                         // Ongoing rules tick, then OnGameModeStarted
+await sim.step(30);                                        // 30 simulated seconds
+```
+
+What runs: a virtual clock where `mod.Wait` and `modlib.WaitUntil` suspend a rule; `Ongoing*` rules evaluated every tick with edge-triggered condition states, and event rules that fire on every event; `modlib` array and condition helpers; global and per-object variables; arrays, math, vectors, messages; teams, soldiers, and the spatial objects (capture points, HQs, spawners, sectors, interact points, area triggers, MCOMs); capture points (neutralize, then capture, contested points hold); game mode scores and end; AI spawning with scripted soldiers that walk straight to the position of their `AIMoveToBehavior` / `AIDefendPositionBehavior` order and fire `OnAIMoveToSucceeded`; and the Portal UI widget layer. A short list of sound, music, camera, scoreboard, vehicle and equipment calls is accepted and ignored (`ACCEPTED_AND_IGNORED` in `src/portal/api.js`).
+
+Not implemented: combat between soldiers, navigation, vehicles, terrain, scoreboard and audio behaviour, and rendering the map. Capture timing defaults, movement speeds and the initial value of an unset variable are estimates; see [PLAN.md](PLAN.md).
+
 ## Run checks
 
 The full test suite requires Node.js 24+ for Portal TypeScript preparation, but no installed packages. Building and playing require the existing dependencies. The core/pizza runtime itself retains its Node.js 22.12+ compatibility target.
