@@ -61,7 +61,7 @@ export class Shooter {
     Team = Team;
     Mode = Mode;
 
-    constructor(arcade, { botSpeed = 10 } = {}) {
+    constructor(arcade, { botSpeed = 10, humanSpeed = 70 } = {}) {
         this.arcade = arcade;
         this.modifiers = new Modifiers();
         this.messages = new Messages(this, () => arcade.time);
@@ -70,6 +70,7 @@ export class Shooter {
         this.projectileSpeed = 80;
         this.soldierHealth = 100;
         this.botSpeed = botSpeed;
+        this.humanSpeed = humanSpeed; // pixels per second; Arcade Shooter uses 70
         this.respawnDelay = 5000;
         this.started = false;
         this.finished = false;
@@ -209,7 +210,7 @@ export class Shooter {
                 this.player = sprite;
                 this.facingX = 1;
                 this.facingY = 0;
-                this.arcade.controller.moveSprite(sprite, 70, 70);
+                this.arcade.controller.moveSprite(sprite, this.humanSpeed, this.humanSpeed);
                 this.arcade.camera.follow(sprite);
             } else {
                 soldier.navigation = new Bot(this.pathing, sprite, this.botSpeed);
