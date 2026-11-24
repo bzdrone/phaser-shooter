@@ -40,6 +40,11 @@ export class ArcadeImage {
 
     fill(color) { this.#pixels.fill(color & 15); }
 
+    /** Replace one palette index with another (Arcade's image.replace). */
+    replace(from, to) {
+        for (let i = 0; i < this.#pixels.length; i++) if (this.#pixels[i] === (from & 15)) this.#pixels[i] = to & 15;
+    }
+
     fillRect(x, y, width, height, color) { fillRect(this, x, y, width, height, color); }
     drawTransparentImage(source, x, y) { drawTransparentImage(this, source, x, y); }
     print(text, x, y, color = 1, scale = 1) { print(this, text, x, y, color, scale); }

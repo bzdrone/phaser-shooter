@@ -37,6 +37,18 @@ The development host has been exercised in headless Chrome with real Phaser: can
 
 For browser automation importing the host module, use the actual module script URL from the page, including any Vite timestamp query. Importing a second URL for the entry module creates a second Phaser game and invalidates input tests.
 
+## Deathmatch port
+
+`tests/tilemap.test.js` covers Arcade tilemap loading (both maps), wall and cover collision (flush stop, sliding, destroy-on-wall, ghost and clipping sprites), camera follow and clamp, and scene composition. `tests/shooter.test.js` covers first-frame deployment events, real shots and hits, wall-blocked shots, friendly fire, self damage, weapon categories, the ten-kill win and freeze, modifiers, respawn timing, the `mod` API, hands-off bot matches on both maps (scores equal eliminations), and the Portal UI HUD. These check this implementation against the Arcade source's expected behavior. **They do not compare against the real Arcade simulator**; fixed-point differences, tile-collision edge cases, bot pacing and balance are unverified.
+
+For a real-browser check, using an existing Puppeteer (nothing is installed):
+
+```sh
+PUPPETEER_MODULE=<path-to-existing-puppeteer> ARCADE_BROWSER=<chrome-executable> node tools/check-shooter-browser.mjs
+```
+
+It starts its own loopback Vite server and checks the 1920×1080 canvas, the 160×120 view, uploaded world and UI textures, arrow/WASD movement, fire input, R restart with one canvas, camera scrolling on the compound, the ended-match status, and browser errors. Screenshots go to ignored `local/shooter-browser/`. The headless run passed, and `play.png` and `result.png` were inspected. Combat outcomes under human play, cross-browser behavior and visual match to the original tile art are not established.
+
 ## Portal UI and mod preview
 
 `npm test` checks Arcade rectangle clipping, transparent blits, shared indexed/RGBA font pixels, source-over alpha compositing, all nine parent-relative anchors, inward edge offsets, independent text alignment, inherited visibility, recursive deletion, parent-cycle rejection, text clipping, depth, dirty-surface rendering, and reference-coordinate conversion through letterboxing. A renderer test checks pixel upload and resource disposal without Phaser drawing/text APIs.

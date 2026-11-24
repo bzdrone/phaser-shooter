@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deathmatch — Phaser Shooter</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="portal-preview">
+  <main>
+    <header>
+      <p class="eyebrow">Arcade Shooter → Phaser</p>
+      <h1>Deathmatch</h1>
+      <p>The Arcade Shooter engine, <code>mod</code> layer and deathmatch rules, ported onto our Arcade-derived core. Play blue: you and a bot teammate against two red bots.</p>
+    </header>
+    <div class="toolbar">
+      <p id="status" role="status" aria-live="polite">Loading…</p>
+      <label>Map <select id="map"></select></label>
+      <button id="restart" type="button">Restart (R)</button>
+    </div>
+    <p class="controls"><strong>WASD / arrows</strong> move · <strong>Space / J / Z</strong> fire (the way you face) · <strong>R</strong> restart · first team to ten eliminations wins</p>
+    <div id="game"></div>
+    <p class="note">Click the game to focus. The world is the 160×120 Arcade view, scrolled by the camera; the HUD is Portal-style widgets on a separate 1920×1080 surface. Both are drawn with Arcade-derived software drawing and uploaded by Phaser. Tiles are placeholder art.</p>
+    <p class="note">Not yet validated against the real Arcade simulator; see VALIDATION.md. <a href="/">Pizza compatibility demo</a> · <a href="/licenses/microsoft-MIT.txt">Microsoft MIT notice</a> · <a href="/licenses/phaser-MIT.txt">Phaser MIT notice</a></p>
+  </main>
+  <script type="module" src="/src/shooter-main.js"></script>
+</body>
+</html>

@@ -9,7 +9,7 @@ Open `../project-hub/workspaces/arcade-shooter.code-workspace` to work with both
 - `arcade-shooter`: the existing MakeCode Arcade implementation.
 - `phaser-shooter`: this Phaser implementation.
 
-The implementation contains a dependency-free Arcade-derived simulation/drawing core, a Phaser renderer, a playable browser port of MakeCode Arcade's **Chase the Pizza** tutorial, and a **Portal mod UI/rules preview**. The playable shooter itself is not implemented yet.
+The implementation contains a dependency-free Arcade-derived simulation/drawing core (sprites, physics, tilemaps with wall collision, camera), a Phaser renderer, a playable browser port of MakeCode Arcade's **Chase the Pizza** tutorial, a **Portal mod UI/rules preview**, and a playable port of Arcade Shooter's **deathmatch**. Gun game is not ported yet, so the superset is not complete.
 
 ## Direction
 
@@ -47,6 +47,19 @@ npm run preview  # serve the production build locally
 
 The build includes third-party license notices under `dist/licenses/`. Vite currently warns about the large Phaser bundle; the build still succeeds. Nothing is published by these commands.
 
+## Play deathmatch
+
+Run `npm run dev` and open `http://127.0.0.1:5173/shooter.html` (use the port Vite reports). It ports Arcade Shooter's engine, Portal-named `mod` layer and deathmatch rules: you (blue, white helmet stripe) and a bot teammate face two red bots, and the first team to ten eliminations wins. **WASD / arrows** move, **Space / J / Z** fire in the direction you last moved, and **R** restarts. Choose the training yard (10×7 tiles) or the combat compound (25×19, scrolled by a camera).
+
+Ported: soldiers with per-life bodies and respawns, ranged projectiles, wall and cover collision, bot navigation and targeting (breadth-first distance fields), weapon categories, modifiers (health, incoming damage, respawn time, friendly fire), per-player variables, messages, and deathmatch scoring through the `mod` event API. The gameplay view is Arcade's 160×120 and the HUD is Portal-style widgets on a separate 1920×1080 surface, both drawn with Arcade-derived software drawing. Not ported: gun game, `mod.Wait` (it throws), blocks, the original tile art (tiles are placeholders), and Fx8 fixed-point behavior. Behavior has **not** been compared against the real Arcade simulator. This page is included in `npm run build`.
+
+```js
+import { createShooterGame } from './src/shooter/index.js';
+const { arcade, shooter, mod } = createShooterGame({ map: 'combatCompound', configure: m => m.setMaxHealth(150) });
+arcade.step(16); // advance one frame (milliseconds)
+mod.OnPlayerEarnedKill((killer, victim, weaponKind) => {});
+```
+
 ## Preview a Portal mod's UI and rules
 
 The development-only `/portal.html` page shows the **actual converted arena from above** underneath the mod's Portal UI. Supply the matching spatial file along with the trusted script and strings. The compound renders as a 25×19-tile arena (400×304 Arcade pixels; 100×76 m in Portal), including rooms, doorways, courtyard cover, and three spawns per team. This is not a first-person Portal renderer.
@@ -68,7 +81,7 @@ The UI is built **on top of Arcade drawing**, not Phaser widgets: shared clipped
 
 Supported UI: containers and text, parent-relative nine-anchor layout, independent text alignment, position/size/padding, inherited visibility, receiver filtering for the preview player/team, depth, background/text RGB and alpha, label/style updates, recursive deletion, messages and timed notifications. Blur is approximated by a flat fill; ASCII bitmap metrics and scaling are not Portal font parity. Text clips to its own padded box; no wrapping, proprietary fonts, image widgets, interactive in-game buttons, full notification-slot layout, or parent clipping yet. Names must be unique. The level uses its own Arcade-resolution surface and sprite simulation, uniformly fitted beneath the separate 1920×1080 UI surface. The spatial reader supports only the Arcade converter's object-id/team-spawn conventions (up to 50×50 tiles with a perimeter), not arbitrary Portal maps. Omitting the optional spatial argument leaves a UI-only preview with a visible missing-level message.
 
-This harness and its private prepared module are **not included in `npm run build`**; that remains the pizza production build. The loopback-only development server exposes just the prepared module through `/__portal-preview/mod.js` and denies direct access to other `local/` files. Do not expose the development server publicly or publish its local artifacts.
+This harness and its private prepared module are **not included in `npm run build`**; the production build contains the pizza example and the deathmatch page. The loopback-only development server exposes just the prepared module through `/__portal-preview/mod.js` and denies direct access to other `local/` files. Do not expose the development server publicly or publish its local artifacts.
 
 ## Run checks
 
@@ -96,7 +109,7 @@ player.setVelocity(50, 0); // pixels per second
 arcade.step(20); // elapsed milliseconds; player moves one pixel
 ```
 
-Supported functionality includes indexed images and image-text parsing, sprite kinds, center-based positions, velocity and acceleration, lifecycle callbacks, pixel overlaps, projectile creation from sprites, lifespan, directional controller movement, score, countdown, basic game-over freezing, and selected flags. The core has no global scene state or dependency on Phaser physics.
+Supported functionality includes tilemaps (Arcade's data format and wall layer), wall collision with destroy-on-wall, bounce and ghost flags, a camera that follows a sprite and clamps to the map, indexed images and image-text parsing, sprite kinds, center-based positions, velocity and acceleration, lifecycle callbacks, pixel overlaps, projectile creation from sprites, lifespan, directional controller movement, score, countdown, basic game-over freezing, and selected flags. The core has no global scene state or dependency on Phaser physics.
 
 ## Phaser integration
 

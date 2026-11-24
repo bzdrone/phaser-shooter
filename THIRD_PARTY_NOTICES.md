@@ -26,6 +26,13 @@ These are selective adaptations, not unmodified upstream files. PXT globals, fib
 
 The Portal widget API adapter and event harness are local implementations based on the public interfaces of the separately supplied Portal SDK 2.1.2.0 and the layout observations in PLAN.md. No SDK implementation, proprietary UI art, fonts, or game assets are bundled. `src/portal/arena.js` uses locally drawn geometric tiles/soldier markers and the existing Arcade image/sprite/controller port; its converter-specific spatial reader and simple solid-cell collision adapter are local implementations, not copied Portal meshes, assets, or native Arcade tile physics.
 
+`src/core/tilemap.js`, `src/core/camera.js` and the wall-collision step in `src/core/runtime.js` adapt `libs/game/tilemap.ts` (data layout, wall layer, outside-map obstacles, column-major tile lookup, camera clamping), `libs/game/camera.ts` (follow and clamp; no shake) and `libs/game/physics.ts` `tilemapCollisions` (flush stop, `DestroyOnWall`, `BounceOnWall`, clipping flag, `GhostThroughWalls`) at the same revision. Positions are floating point rather than Fx8. Obstacle registration, tile-overlap events, hit-wall events and `canResolveClipping` are not ported, and small explicit moves are not pushed out of walls. `src/core/scene-render.js` follows the scene draw order and `TileMap.draw` loop, drawing into an indexed `ArcadeImage`.
+
+## Arcade Shooter (own project, MIT) — deathmatch port
+
+- Source: the sibling `arcade-shooter` project (same author, MIT `LICENSE`); files `shooter.ts`, `pathing.ts`, `messages.ts`, `modifiers.ts`, `weapons.ts`, `mod.ts`, `deathmatch.ts` and `tilemap.g.ts`. Its working tree had uncommitted changes when inspected, so no commit hash is recorded.
+- `src/shooter/` ports that behavior to JavaScript on this repository's core: the engine, bot pathing, weapon categories, modifiers, message queues, the Portal-named `mod` layer and deathmatch rules. `src/shooter/maps.js` copies the two tilemaps' data (training yard and combat compound) verbatim; their tile art is not copied. `src/shooter/tiles.js` is locally drawn placeholder art. The HUD (`src/shooter/hud.js`) is a local Portal UI implementation, not the original framebuffer HUD. Gun game, blocks, `mod.Wait`, the PNG-delivery path and the Portal converter are not ported.
+
 ## MakeCode Arcade — Chase the Pizza
 
 - Upstream: https://github.com/microsoft/pxt-arcade

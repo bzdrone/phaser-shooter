@@ -10,6 +10,8 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 - `src/core/runtime.js`: isolated scene state, kinds, sprites, lifecycle, movement, overlaps, and updates.
 - `src/core/controller.js`: directional button state and controlled-sprite velocity.
 - `src/core/info.js`: score and deadline-based countdown state.
+- `src/core/tilemap.js`, `camera.js`, `scene-render.js`: Arcade tilemap data and wall layer, camera follow/clamp, and an indexed scene composer (tiles, sprites, renderables). Wall collision lives in `runtime.js`.
+- `src/shooter/`: the Arcade Shooter port. `engine.js` (matches, soldiers, combat, bots), `pathing.js`, `weapons.js`, `modifiers.js`, `messages.js`, `mod.js` (Portal-named API), `deathmatch.js`, `maps.js`, `tiles.js` (placeholder art), `hud.js` (Portal UI widgets) and `index.js` (assembly). `src/shooter-main.js` and `shooter.html` are the browser host: a 160×120 Arcade gameplay view scaled 9× beside a separate 1920×1080 Portal UI surface.
 - `src/phaser/renderer.js`: presentation-only adapter receiving a Phaser Scene and palette.
 - `src/examples/chase-the-pizza.js`: selective port of the MakeCode tutorial, including sprite art.
 - `src/main.js`: pizza browser host, keyboard bridge, HUD, and restart lifecycle. Vite supplies development serving and production bundling.
@@ -67,6 +69,11 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Next work
 
+- Port gun game (weapon ladder and the `eventWeapon` kill parameter) onto the existing engine, then the remaining creator surface.
+- Compare the deathmatch against the real Arcade simulator (movement speed, shot range, bot behavior, kill pacing) before claiming parity; the sibling project's simulator tests are natural fixtures.
+- Decide on tile art, and add a Portal-spatial-to-tilemap path so converted maps run in the shooter, retiring the preview's ad-hoc arena collision.
+- Provide an async scheduling equivalent so `mod.Wait` works.
+
 - Extend the initial Arcade-derived drawing/Portal widget layer with sample-derived lobby and timer fixtures, then interactive buttons. Keep the pizza compatibility view available. Compare the existing deathmatch panel against its real Portal screenshot; current 1920×1080 coordinates, inward edge offsets, bitmap font metrics, flat blur approximation, and uniform scaling are working conventions, not measured Portal parity.
 - Track Arcade Shooter gameplay/API coverage as its functionality is ported; preserve the existing surface while adding extensions.
 - Extend the converter-specific arena explorer toward a general Arcade-derived tilemap/collision implementation, then add shooting and bot navigation so eliminations can come from gameplay rather than external event controls.
@@ -77,4 +84,4 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Deliberate limits
 
-No PXT compiler or Blocks, fixed-point precision parity, PXT image-literal syntax, friction, general PXT tilemaps/wall collision parity, camera scrolling, scaling/rotation, sprite following, effects, audio, scene stack, fibers, or update intervals yet. Image text is parsed explicitly rather than through PXT tagged literals. The game-over display is an HTML status, not Arcade's game-over UI. Projectiles only support creation from another sprite; destroy-on-wall requires the future wall implementation. Pixel overlaps use floored top-left coordinates. The simplified substep algorithm is not swept collision detection and does not guarantee every grazing or very small fast-moving collision is detected. All-pairs overlap checking and per-pixel Graphics drawing prioritize clarity over scale.
+No PXT compiler or Blocks, fixed-point precision parity, PXT image-literal syntax, friction, tile overlap events, obstacle/hit-wall events, camera shake, scaling/rotation, sprite following, effects, audio, scene stack, fibers, or update intervals yet. Wall collision is a floating-point adaptation of Arcade's `tilemapCollisions`, not Fx8-exact. Image text is parsed explicitly rather than through PXT tagged literals. The game-over display is an HTML status plus a Portal UI banner, not Arcade's game-over UI. Projectiles only support creation from another sprite. Pixel overlaps use floored top-left coordinates. The simplified substep algorithm is not swept collision detection and does not guarantee every grazing or very small fast-moving collision is detected. All-pairs overlap checking and per-pixel Graphics drawing prioritize clarity over scale.
