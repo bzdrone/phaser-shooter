@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
+import { healHuman, respawnHuman, teleportTargets, teleportTo } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
 import { MapView } from './portal/map-view.js';
 import { PortalSimulation } from './portal/simulation.js';
@@ -96,6 +97,70 @@ class MapScene extends Phaser.Scene {
     }
 }
 
+// Debug panel: teleport targets nearest first. Rows are rebuilt a few times a second, so they act on pointer down and are
+// looked up again by identity at that moment (the order changes as soldiers move).
+const TARGET_LISTS = { point: 'debug-points', hq: 'debug-hqs', player: 'debug-players' };
+function detailOf(target) {
+    if (target.kind === 'point') {
+        const owner = ['neutral', 'blue', 'red'][target.team];
+        return `${Math.round(target.distance)} m · ${owner}${target.team === 0 && target.progress > 0 ? ` ${Math.round(target.progress * 100)}% ${['', 'blue', 'red'][target.progressTeam]}` : ''}`;
+    }
+    if (target.kind === 'player') return `${Math.round(target.distance)} m · ${target.health} HP${target.ai ? '' : ' · human'}`;
+    return `${Math.round(target.distance)} m`;
+}
+function renderDebug() {
+    if (!simulation) return;
+    const targets = teleportTargets(simulation);
+    const lists = { point: targets.points, hq: targets.hqs, player: targets.players };
+    for (const [kind, id] of Object.entries(TARGET_LISTS)) {
+        const items = lists[kind].map(target => {
+            const item = document.createElement('li');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.kind = kind;
+            button.dataset.id = String(target.object.id);
+            const dot = document.createElement('span');
+            dot.className = `dot team${target.team}`;
+            const label = document.createElement('span');
+            label.textContent = target.label;
+            const detail = document.createElement('span');
+            detail.className = 'detail';
+            detail.textContent = detailOf(target);
+            button.append(dot, label, detail);
+            item.append(button);
+            return item;
+        });
+        if (!items.length) {
+            const empty = document.createElement('li');
+            empty.className = 'empty';
+            empty.textContent = kind === 'player' ? 'No other soldiers alive' : 'None';
+            items.push(empty);
+        }
+        $(id).replaceChildren(...items);
+    }
+}
+function activateTarget(button) {
+    if (!simulation || !button?.dataset.kind) return;
+    const { kind, id } = button.dataset;
+    const target = (kind === 'point' ? teleportTargets(simulation).points : kind === 'hq' ? teleportTargets(simulation).hqs
+        : teleportTargets(simulation).players).find(t => String(t.object.id) === id);
+    if (!target) return;
+    if (!teleportTo(simulation, target)) $('status').textContent = 'Cannot teleport while down: use Respawn me';
+    game.canvas.focus();
+}
+function installDebugPanel() {
+    for (const id of Object.values(TARGET_LISTS)) {
+        const list = $(id);
+        list.addEventListener('pointerdown', event => { event.preventDefault(); activateTarget(event.target.closest('button')); });
+        list.addEventListener('click', event => { if (event.detail === 0) activateTarget(event.target.closest('button')); }); // keyboard
+    }
+    $('respawn').onclick = () => respawnHuman(simulation).then(() => game.canvas.focus());
+    $('heal').onclick = () => { healHuman(simulation); game.canvas.focus(); };
+    const timer = setInterval(renderDebug, 400);
+    window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
+    renderDebug();
+}
+
 function toggleOverview() { overview = !overview; refresh(); }
 function zoom(step) {
     zoomIndex = Math.max(0, Math.min(ZOOM_SIZES.length - 1, zoomIndex + step));
@@ -120,8 +185,10 @@ try {
     $('overview').onclick = toggleOverview;
     $('zoom-in').onclick = () => zoom(-1);
     $('zoom-out').onclick = () => zoom(1);
+    installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {
     $('status').textContent = `Unavailable: ${error.message}. Prepare a trusted script with tools/prepare-portal.mjs --map first (see README.md).`;
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
+    $('debug').hidden = true;
 }

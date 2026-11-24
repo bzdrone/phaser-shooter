@@ -7,7 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
 </head>
-<body class="portal-preview">
+<body class="portal-preview conquest">
   <main>
     <header>
       <p class="eyebrow">Portal rules script → simulated match → Arcade drawing → Phaser</p>
@@ -26,7 +26,22 @@
         <button id="restart" type="button">Restart</button>
       </span>
     </div>
-    <div id="game"></div>
+    <div class="stage">
+      <div id="game"></div>
+      <aside id="debug" aria-label="Debug controls">
+        <h2>Debug</h2>
+        <div class="debug-actions">
+          <button id="respawn" type="button">Respawn me</button>
+          <button id="heal" type="button">Heal me</button>
+        </div>
+        <h3>Teleport to point</h3>
+        <ul id="debug-points" class="targets"></ul>
+        <h3>Teleport to HQ</h3>
+        <ul id="debug-hqs" class="targets"></ul>
+        <h3>Teleport near player <small>(nearest first)</small></h3>
+        <ul id="debug-players" class="targets"></ul>
+      </aside>
+    </div>
     <p id="roster"></p>
     <p class="note">WASD / arrows move your soldier (white helmet stripe, about 6 m/s); hold Space or J to shoot the nearest enemy in range (60 m, auto-aim); Z / X or the buttons change zoom, M or Overview shows the whole map. Click the view to focus it. The view follows you at Arcade pixel resolution (4 px per metre) scaled to the 1920×1080 Portal UI, with the same soldier sprites as the deathmatch. Soldiers walk straight to their objective and shoot the nearest enemy in range: combat is a simple stand-in with no line of sight, cover or navigation, and there is no terrain. The tickets and your health are a stand-in for the game's native HUD.</p>
     <p class="note">Local development only. Prepared scripts are trusted JavaScript, not sandboxed: <code>node tools/prepare-portal.mjs script.ts strings.json map.spatial.json --map</code>, then <code>npm run dev</code>. <a href="/portal.html">Arena preview</a> · <a href="/">Pizza compatibility demo</a> · <a href="/licenses/microsoft-MIT.txt">Microsoft MIT notice</a> · <a href="/licenses/phaser-MIT.txt">Phaser MIT notice</a></p>

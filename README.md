@@ -117,7 +117,7 @@ node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.js
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173/conquest.html` (use the port Vite reports). **WASD / arrows** move your soldier at about 6 m/s; hold **Space** or **J** to shoot the nearest enemy within 60 m (auto-aim). Pause, Slower and Faster (×1 to ×64) control time. The map has no terrain, only the experience's objects drawn as markers on the combat area's floor, and soldiers walk straight lines.
+Open `http://127.0.0.1:5173/conquest.html` (use the port Vite reports). **WASD / arrows** move your soldier at about 6 m/s; hold **Space** or **J** to shoot the nearest enemy within 60 m (auto-aim). Pause, Slower and Faster (×1 to ×64) control time. A **Debug** panel beside the view teleports you to a capture point, an HQ, or next to another soldier (each list is nearest first, with distance, owner or capture progress, team colour and health), and has **Respawn me** and **Heal me**. The map has no terrain, only the experience's objects drawn as markers on the combat area's floor, and soldiers walk straight lines.
 
 Without a browser, `node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-nearest-fight]` runs the prepared module headlessly and writes a 1920×1080 PNG of what the page shows.
 
