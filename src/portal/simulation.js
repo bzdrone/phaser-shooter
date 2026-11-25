@@ -8,6 +8,7 @@ import { World, vec } from './world.js';
 /** Metres per second for `mod.MoveSpeed` values (estimates, not measurements). */
 const MOVE_SPEED = { Walk: 2.5, Run: 5, Sprint: 7 };
 const ARRIVED = 3; // metres
+const SEPARATION = 0.8; // metres: soldiers closer than this are pushed apart rather than stacking on one spot
 const HUMAN_SPEED = 6; // m/s: an estimate of a Portal sprint, matching PORTAL_HUMAN_SPEED in the shooter
 
 /**
@@ -152,33 +153,79 @@ export class PortalSimulation {
         }
     }
 
-    /** The controlled soldier moves with `input`; scripted soldiers walk straight toward the position of their current order. */
+    /**
+     * Where a `battlefield` soldier heads: the nearest enabled capture point its team does not hold fully (not owned, or
+     * owned but partly neutralized), else the nearest enemy-owned or neutral one, else nowhere. (Assumption: Portal's
+     * battlefield AI plays the objectives; its real target choice is not known.)
+     */
+    battlefieldTarget(player) {
+        let best, bestDistance = Infinity;
+        for (const point of this.world.all('CapturePoint')) {
+            if (!point.enabled || (point.owner === player.team && point.progress >= 1)) continue;
+            const d = Math.hypot(point.position.x - player.position.x, point.position.z - player.position.z);
+            if (d < bestDistance) { best = point; bestDistance = d; }
+        }
+        return best;
+    }
+
+    /**
+     * The controlled soldier moves with `input`; scripted soldiers walk straight toward the position of their current order
+     * (a `battlefield` order walks to an objective, see `battlefieldTarget`). Each soldier gets a velocity and faces its
+     * movement, or the enemy it is fighting. Overlapping soldiers are then pushed apart.
+     */
     moveSoldiers(dt) {
-        for (const player of this.world.alivePlayers()) {
-            if (player.engaging?.alive) continue; // fighting: AI soldiers stop to shoot
-            if (player === this.human) {
-                const length = Math.hypot(this.input.x, this.input.z);
-                if (length > 0) {
-                    const step = (HUMAN_SPEED * dt) / Math.max(1, length);
-                    player.position = { x: player.position.x + this.input.x * step, y: player.position.y, z: player.position.z + this.input.z * step };
-                }
-                continue;
+        const alive = this.world.alivePlayers();
+        for (const player of alive) {
+            const from = player.position;
+            this.moveSoldier(player, dt);
+            player.velocity = dt > 0 ? { x: (player.position.x - from.x) / dt, y: 0, z: (player.position.z - from.z) / dt } : { x: 0, y: 0, z: 0 };
+            const look = player.engaging?.alive ? { x: player.engaging.position.x - from.x, z: player.engaging.position.z - from.z } : player.velocity;
+            if (Math.hypot(look.x, look.z) > 1e-6) player.rotation = { x: 0, y: Math.atan2(look.x, look.z), z: 0 };
+        }
+        this.separate(alive);
+    }
+
+    moveSoldier(player, dt) {
+        if (player.engaging?.alive) return; // fighting: AI soldiers stop to shoot
+        if (player === this.human) {
+            const length = Math.hypot(this.input.x, this.input.z);
+            if (length > 0) {
+                const step = (HUMAN_SPEED * dt) / Math.max(1, length);
+                player.position = { x: player.position.x + this.input.x * step, y: player.position.y, z: player.position.z + this.input.z * step };
             }
-            const order = player.behavior;
-            if (!order?.position) continue;
-            const speed = MOVE_SPEED[player.moveSpeed] ?? MOVE_SPEED.Run;
-            const dx = order.position.x - player.position.x, dz = order.position.z - player.position.z;
-            const distance = Math.hypot(dx, dz);
-            const radius = order.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : ARRIVED;
-            if (distance <= radius) {
-                if (order.kind === 'moveTo') {
-                    player.behavior = undefined;
-                    this.fire('OnAIMoveToSucceeded', player);
-                }
-                continue;
+            return;
+        }
+        const order = player.behavior;
+        const goal = order?.kind === 'battlefield' ? this.battlefieldTarget(player) : order;
+        if (!goal?.position) return;
+        const speed = MOVE_SPEED[player.moveSpeed] ?? MOVE_SPEED.Run;
+        const dx = goal.position.x - player.position.x, dz = goal.position.z - player.position.z;
+        const distance = Math.hypot(dx, dz);
+        const radius = order.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : ARRIVED;
+        if (distance <= radius) {
+            if (order.kind === 'moveTo') {
+                player.behavior = undefined;
+                this.fire('OnAIMoveToSucceeded', player);
             }
-            const step = Math.min(distance, speed * dt);
-            player.position = { x: player.position.x + (dx / distance) * step, y: player.position.y, z: player.position.z + (dz / distance) * step };
+            return;
+        }
+        const step = Math.min(distance, speed * dt);
+        player.position = { x: player.position.x + (dx / distance) * step, y: player.position.y, z: player.position.z + (dz / distance) * step };
+    }
+
+    /** Pushes soldiers that are closer than SEPARATION apart, half the overlap each (a coincident pair splits along x). */
+    separate(soldiers) {
+        for (let i = 0; i < soldiers.length; i++) {
+            for (let j = i + 1; j < soldiers.length; j++) {
+                const a = soldiers[i].position, b = soldiers[j].position;
+                const dx = b.x - a.x, dz = b.z - a.z;
+                const d = Math.hypot(dx, dz);
+                if (d >= SEPARATION) continue;
+                const ux = d > 1e-6 ? dx / d : 1, uz = d > 1e-6 ? dz / d : 0;
+                const push = (SEPARATION - d) / 2;
+                soldiers[i].position = { ...a, x: a.x - ux * push, z: a.z - uz * push };
+                soldiers[j].position = { ...b, x: b.x + ux * push, z: b.z + uz * push };
+            }
         }
     }
 

@@ -19,7 +19,7 @@
       <span>
         <button id="zoom-in" type="button">Zoom in</button>
         <button id="zoom-out" type="button">Zoom out</button>
-        <button id="overview" type="button">Overview</button>
+        <button id="overview" type="button">Map view</button>
         <button id="pause" type="button">Pause</button>
         <button id="slower" type="button">Slower</button>
         <button id="faster" type="button">Faster</button>
@@ -28,6 +28,7 @@
     </div>
     <div class="stage">
       <div id="game"></div>
+      <ul id="map-menu" class="map-menu" role="menu" hidden><li role="none"><button type="button" role="menuitem" id="map-teleport"></button></li></ul>
       <aside id="debug" aria-label="Debug controls">
         <h2>Debug</h2>
         <div class="debug-actions">
@@ -43,7 +44,7 @@
       </aside>
     </div>
     <p id="roster"></p>
-    <p class="note">WASD / arrows move your soldier (white helmet stripe, about 6 m/s); hold Space or J to shoot the nearest enemy in range (60 m, auto-aim); Z / X or the buttons change zoom, M or Overview shows the whole map. Click the view to focus it. The view follows you at Arcade pixel resolution (4 px per metre) scaled to the 1920×1080 Portal UI, with the same soldier sprites as the deathmatch. Soldiers walk straight to their objective and shoot the nearest enemy in range: combat is a simple stand-in with no line of sight, cover or navigation, and there is no terrain. The tickets and your health are a stand-in for the game's native HUD.</p>
+    <p class="note">WASD / arrows move your soldier (white helmet stripe, about 6 m/s); hold Space or J to shoot (the nearest enemy within 60 m is auto-aimed; with none in range you fire along the way you face); Z / X, the mouse wheel or the buttons change zoom, M or Map view shows the whole map (Shooter view returns) (mouse wheel zooms it about the pointer, dragging pans, 0 resets, right click offers Teleport here). Click the view to focus it. The view follows you at Arcade pixel resolution (4 px per metre) scaled to the 1920×1080 Portal UI, with the same soldier sprites as the deathmatch. Soldiers walk straight to their objective and shoot the nearest enemy in range: combat is a simple stand-in with no line of sight, cover or navigation, and there is no terrain. The tickets and your health are a stand-in for the game's native HUD.</p>
     <p class="note">Local development only. Prepared scripts are trusted JavaScript, not sandboxed: <code>node tools/prepare-portal.mjs script.ts strings.json map.spatial.json --map</code>, then <code>npm run dev</code>. <a href="/portal.html">Arena preview</a> · <a href="/">Pizza compatibility demo</a> · <a href="/licenses/microsoft-MIT.txt">Microsoft MIT notice</a> · <a href="/licenses/phaser-MIT.txt">Phaser MIT notice</a></p>
   </main>
   <script type="module" src="/src/conquest-main.js"></script>

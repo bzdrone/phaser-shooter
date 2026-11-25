@@ -36,7 +36,7 @@ export function createWorldApi(world, sim) {
             if (state === 'IsAISoldier') return player.ai;
             if (state === 'IsInVehicle') return player.inVehicle;
             if (state === 'GetPosition' || state === 'EyePosition') return player.position;
-            if (state === 'GetLinearVelocity') return vec();
+            if (state === 'GetLinearVelocity') return player.velocity ?? vec();
             return false;
         },
         ClosestPlayerTo: (position, team) => {

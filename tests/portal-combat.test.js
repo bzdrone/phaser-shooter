@@ -154,3 +154,29 @@ test('the combat module only needs the documented simulation surface', () => {
     combat.update(0.1);
     assert.deepEqual(calls, []);
 });
+
+test('the controlled soldier with no enemy in range fires along its facing, drawing a tracer that hits only what is on the line', async () => {
+    const { sim } = create();
+    const you = sim.addSoldier({ team: 1, ai: false, name: 'you' });
+    place(you, 0);
+    sim.human = you;
+    sim.firing = true;
+    you.rotation = { x: 0, y: Math.PI / 2, z: 0 }; // facing +x
+    await sim.step(0.1);
+    const shot = sim.combat.tracers.find(t => t.team === 1);
+    assert.ok(shot, 'a shot with nothing to aim at');
+    assert.ok(Math.abs(shot.to.x - RIFLE.range) < 1e-6 && Math.abs(shot.to.z) < 1e-6 && !shot.hit);
+
+    sim.firing = false;
+    await sim.step(1);
+    const enemy = sim.addSoldier({ team: 2, name: 'enemy' }), aside = sim.addSoldier({ team: 2, name: 'aside' });
+    place(enemy, 20); place(aside, 40); aside.position.z = 5; // out of the engage range of nobody, off the line
+    enemy.behavior = aside.behavior = undefined;
+    sim.combat.nearestEnemy = () => undefined; // as if neither were in range, so only the facing shot applies
+    sim.combat.tracers = [];
+    sim.firing = true;
+    for (let i = 0; i < 10; i++) { sim.host.core.random = () => 0; await sim.step(0.1); }
+    assert.ok(enemy.health < 100, 'the enemy on the line was hit');
+    assert.equal(aside.health, 100, 'the one off the line was not');
+    sim.dispose();
+});

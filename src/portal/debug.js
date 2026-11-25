@@ -41,6 +41,14 @@ export function teleportTo(simulation, target) {
     return true;
 }
 
+/** Moves the controlled soldier to a ground position (for example one picked on the overview). Returns false when it cannot move. */
+export function teleportToPosition(simulation, position) {
+    const human = simulation.human;
+    if (!human?.alive || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return false;
+    human.position = { x: position.x, y: human.position.y, z: position.z };
+    return true;
+}
+
 /** Redeploys the controlled soldier immediately (as after the respawn delay). */
 export async function respawnHuman(simulation) {
     const human = simulation.human;

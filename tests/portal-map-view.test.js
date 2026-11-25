@@ -87,3 +87,29 @@ test('the controlled soldier moves at about 6 m/s along the input, diagonals are
     assert.deepEqual(human.position, rest);
     sim.dispose();
 });
+
+test('zooming keeps the point under the pointer fixed, stays within the whole map and the closest zoom, and pans', () => {
+    const sim = new PortalSimulation({ spatial: { Portal_Dynamic: [
+        { type: 'PolygonVolume', id: 'v', points: [{ x: 0, y: 0, z: 0 }, { x: 600, y: 0, z: 0 }, { x: 600, y: 0, z: 200 }, { x: 0, y: 0, z: 200 }], height: 10 },
+        { type: 'CombatArea', id: 'c', CombatVolume: 'v', linked: ['CombatVolume'] },
+    ] } });
+    const view = new MapView(sim, { width: 1000, height: 500, margin: 50 });
+    const fit = view.scale, pixel = { x: 700, y: 120 };
+    const before = view.unproject(pixel);
+    view.zoomAt(pixel, 2);
+    assert.equal(view.scale, fit * 2);
+    const after = view.unproject(pixel);
+    assert.ok(Math.abs(after.x - before.x) < 1e-9 && Math.abs(after.z - before.z) < 1e-9);
+    view.zoomAt(pixel, 1e6);
+    assert.equal(view.scale, view.maxScale);
+    view.zoomAt(pixel, 1e-6);
+    assert.equal(view.scale, fit);
+    assert.deepEqual(view.offset, view.fit.offset);
+    view.zoomAt(pixel, 2);
+    const moved = view.project({ x: 0, z: 0 });
+    view.pan(30, -10);
+    assert.equal(view.project({ x: 0, z: 0 }).x, moved.x + 30);
+    view.resetView();
+    assert.equal(view.scale, fit);
+    sim.dispose();
+});

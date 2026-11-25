@@ -6,13 +6,15 @@ const WHITE = [255, 255, 255, 255];
 const BACKGROUND = [24, 34, 44, 255];
 const GROUND = [38, 52, 62, 255];
 
-function line(image, x0, y0, x1, y1, color) {
+function line(image, x0, y0, x1, y1, color, width = 1) {
+    const half = Math.floor(width / 2);
     x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
     const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
     let error = dx + dy;
     for (;;) {
-        image.setPixel(x0, y0, color);
+        if (width > 1) image.fillRect(x0 - half, y0 - half, width, width, color);
+        else image.setPixel(x0, y0, color);
         if (x0 === x1 && y0 === y1) return;
         const doubled = 2 * error;
         if (doubled >= dy) { error += dy; x0 += sx; }
@@ -20,10 +22,10 @@ function line(image, x0, y0, x1, y1, color) {
     }
 }
 
-function strokePolygon(image, points, color) {
+function strokePolygon(image, points, color, width = 1) {
     for (let i = 0; i < points.length; i++) {
         const a = points[i], b = points[(i + 1) % points.length];
-        line(image, a.x, a.y, b.x, b.y, color);
+        line(image, a.x, a.y, b.x, b.y, color, width);
     }
 }
 
@@ -77,7 +79,22 @@ export class MapView {
         const spanX = Math.max(...xs) - this.min.x || 1, spanZ = Math.max(...zs) - this.min.z || 1;
         this.scale = Math.min((width - 2 * margin) / spanX, (height - 2 * margin) / spanZ);
         this.offset = { x: (width - spanX * this.scale) / 2, y: (height - spanZ * this.scale) / 2 };
+        this.fit = { scale: this.scale, offset: { ...this.offset } };
+        this.maxScale = Math.max(this.fit.scale, 12); // pixels per metre when zoomed all the way in
     }
+
+    /** Zooms by `factor` keeping the world point under `pixel` fixed; never farther out than the whole map or closer than maxScale. */
+    zoomAt(pixel, factor) {
+        const before = this.unproject(pixel);
+        this.scale = Math.max(this.fit.scale, Math.min(this.maxScale, this.scale * factor));
+        if (this.scale === this.fit.scale) this.offset = { ...this.fit.offset };
+        else this.offset = { x: pixel.x - (before.x - this.min.x) * this.scale, y: pixel.y - (before.z - this.min.z) * this.scale };
+    }
+
+    /** Moves the view by a surface-pixel amount (dragging the map). */
+    pan(dx, dy) { this.offset = { x: this.offset.x + dx, y: this.offset.y + dy }; }
+
+    resetView() { this.scale = this.fit.scale; this.offset = { ...this.fit.offset }; }
 
     extentPoints() {
         const world = this.simulation.world;
@@ -103,7 +120,7 @@ export class MapView {
         if (combat) {
             const outline = combat.map(p => this.project(p));
             fillPolygon(image, outline, GROUND);
-            strokePolygon(image, outline, [90, 110, 124, 255]);
+            strokePolygon(image, outline, [120, 142, 156, 255], 3); // thick enough to survive the page scaling the 1920×1080 surface down
         }
         for (const spawn of world.all('SpawnPoint')) {
             const p = this.project(spawn.position);
@@ -118,7 +135,7 @@ export class MapView {
         const points = world.all('CapturePoint').sort((a, b) => a.id - b.id);
         points.forEach((point, index) => {
             const area = point.CaptureArea?.points?.map(p => this.project(p));
-            if (area) strokePolygon(image, area, TEAM_COLOR[point.owner.id].map((c, i) => (i === 3 ? 160 : c)));
+            if (area) strokePolygon(image, area, TEAM_COLOR[point.owner.id], 2);
             const p = this.project(point.position);
             disc(image, p.x, p.y, 16, [20, 28, 36, 255]);
             if (point.owner.id !== 0) disc(image, p.x, p.y, 15, TEAM_COLOR[point.owner.id]);

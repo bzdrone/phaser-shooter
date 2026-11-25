@@ -36,3 +36,7 @@ label { color: #d5e4f4; } select { margin-left: 6px; padding: 8px; border-radius
 .targets .detail { color: #aebdd2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .targets .empty { color: #aebdd2; padding: 4px 2px; }
 @media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } #debug { max-height: none; } }
+
+.map-menu { position: fixed; z-index: 10; margin: 0; padding: 4px; list-style: none; background: #182237; border: 1px solid #2b3a57; border-radius: 8px; box-shadow: 0 6px 20px #0008; }
+.map-menu[hidden] { display: none; }
+.map-menu button { display: block; width: 100%; text-align: left; padding: 6px 12px; white-space: nowrap; }

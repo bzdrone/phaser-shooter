@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
-import { healHuman, respawnHuman, teleportTargets, teleportTo } from './portal/debug.js';
+import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
 import { MapView } from './portal/map-view.js';
 import { PortalSimulation } from './portal/simulation.js';
@@ -25,7 +25,8 @@ function refresh() {
     const [width, height] = ZOOM_SIZES[zoomIndex];
     $('status').textContent = error
         ? `Script error: ${error.message}`
-        : `${paused ? 'Paused · ' : ''}${simulation.time.toFixed(0)} s · ×${SPEEDS[speedIndex]} · ${overview ? 'overview' : `${width / 4} × ${height / 4} m view`}${simulation.ended ? ' · match ended' : ''}`;
+        : `${paused ? 'Paused · ' : ''}${simulation.time.toFixed(0)} s · ×${SPEEDS[speedIndex]} · ${overview ? 'map view' : `shooter view · ${width / 4} × ${height / 4} m`}${simulation.ended ? ' · match ended' : ''}`;
+    $('overview').textContent = overview ? 'Shooter view' : 'Map view'; // the button names the view it switches to
     $('roster').textContent = `Blue: ${owned(1)} points, ${soldiers(1)} soldiers · Red: ${owned(2)} points, ${soldiers(2)} soldiers · Neutral points: ${owned(0)}`;
 }
 
@@ -57,11 +58,34 @@ class MapScene extends Phaser.Scene {
         for (const [key, action] of [['M', toggleOverview], ['Z', () => zoom(-1)], ['X', () => zoom(1)]]) {
             this.keys[key].on('down', action);
         }
+        // Overview: the mouse wheel zooms about the pointer and dragging pans (pointer coordinates are 1920×1080 game pixels).
+        // The wheel zooms both views: the overview about the pointer, the follow view one step at a time (a wheel notch sends
+        // several events, so steps are rate limited).
+        let lastStep = 0;
+        this.input.on('wheel', (pointer, _objects, _dx, dy) => {
+            if (!dy) return;
+            if (overview) return mapView.zoomAt(pointer, dy < 0 ? 1.25 : 0.8);
+            const now = performance.now();
+            if (now - lastStep < 150) return;
+            lastStep = now;
+            zoom(dy < 0 ? -1 : 1);
+        });
+        this.input.on('pointermove', pointer => { if (overview && pointer.leftButtonDown()) mapView.pan(pointer.x - pointer.prevPosition.x, pointer.y - pointer.prevPosition.y); });
+        // Overview: right click opens a menu to teleport the controlled soldier to the spot under the pointer.
+        this.input.mouse.disableContextMenu();
+        this.input.on('pointerdown', pointer => {
+            if (!overview || !pointer.rightButtonDown()) return hideMapMenu();
+            const spot = mapView.unproject(pointer);
+            openMapMenu(spot, pointer.event.clientX, pointer.event.clientY);
+        });
+        this.input.on('wheel', hideMapMenu);
+        this.input.keyboard.on('keydown-ESC', hideMapMenu);
+        this.input.keyboard.on('keydown-ZERO', () => mapView.resetView());
         simulation.ui.dirty = true;
         const canvas = this.game.canvas;
         canvas.tabIndex = 0;
         canvas.onpointerdown = () => canvas.focus();
-        canvas.setAttribute('aria-label', 'Top-down view of the simulated match following your soldier, with the script\'s Portal UI. WASD or arrows move, Space shoots, M toggles the overview.');
+        canvas.setAttribute('aria-label', 'Top-down view of the simulated match following your soldier, with the script\'s Portal UI. WASD or arrows move, Space shoots, M switches to the map view and back.');
         this.events.once('shutdown', () => { this.worldRenderer.destroy(); this.mapRenderer.destroy(); this.uiRenderer.destroy(); canvas.onpointerdown = null; });
     }
     makeWorldRenderer() {
@@ -161,7 +185,17 @@ function installDebugPanel() {
     renderDebug();
 }
 
-function toggleOverview() { overview = !overview; refresh(); }
+let menuSpot;
+function hideMapMenu() { menuSpot = undefined; $('map-menu').hidden = true; }
+function openMapMenu(spot, clientX, clientY) {
+    menuSpot = spot;
+    const menu = $('map-menu');
+    $('map-teleport').textContent = `Teleport here (${Math.round(spot.x)}, ${Math.round(spot.z)})`;
+    menu.hidden = false;
+    menu.style.left = `${Math.min(clientX, window.innerWidth - menu.offsetWidth - 8)}px`;
+    menu.style.top = `${Math.min(clientY, window.innerHeight - menu.offsetHeight - 8)}px`;
+}
+function toggleOverview() { overview = !overview; hideMapMenu(); refresh(); }
 function zoom(step) {
     zoomIndex = Math.max(0, Math.min(ZOOM_SIZES.length - 1, zoomIndex + step));
     worldView.resize(...ZOOM_SIZES[zoomIndex]);
@@ -185,6 +219,12 @@ try {
     $('overview').onclick = toggleOverview;
     $('zoom-in').onclick = () => zoom(-1);
     $('zoom-out').onclick = () => zoom(1);
+    $('map-teleport').onclick = () => {
+        if (menuSpot && !teleportToPosition(simulation, menuSpot)) $('status').textContent = 'Cannot teleport while down: use Respawn me';
+        hideMapMenu();
+        game.canvas.focus();
+    };
+    document.addEventListener('pointerdown', event => { if (!event.target.closest('#map-menu') && event.target !== game.canvas) hideMapMenu(); });
     installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {

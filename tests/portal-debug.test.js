@@ -121,3 +121,15 @@ test('with no controlled soldier, the actions do nothing and targets are measure
     assert.equal(teleportTargets(sim).points.length, 2);
     sim.dispose();
 });
+
+test('teleporting to a ground position moves the controlled soldier there, only while alive and for finite positions', async () => {
+    const { teleportToPosition } = await import('../src/portal/debug.js');
+    const human = { alive: true, position: { x: 1, y: 5, z: 2 } };
+    const sim = { human };
+    assert.equal(teleportToPosition(sim, { x: 40, z: -30 }), true);
+    assert.deepEqual(human.position, { x: 40, y: 5, z: -30 });
+    assert.equal(teleportToPosition(sim, { x: NaN, z: 0 }), false);
+    human.alive = false;
+    assert.equal(teleportToPosition(sim, { x: 0, z: 0 }), false);
+    assert.equal(teleportToPosition({}, { x: 0, z: 0 }), false);
+});

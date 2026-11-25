@@ -13,6 +13,7 @@ export const ZOOM_SIZES = Object.freeze([[160, 90], [192, 108], [240, 135], [320
 // Palette indices by team id (0 neutral, 1 blue, 2 red) and projectile colours as in the deathmatch.
 const TEAM_COLOR = [11, 8, 2];
 const SHOT_COLOR = [0, 5, 3];
+const TRACER_STREAK = 6; // Arcade pixels (1.5 m) of trail behind a shot
 const LABEL = 1;
 const BLACK = 15;
 
@@ -181,6 +182,9 @@ export class WorldView {
             const a = this.project(tracer.from), b = this.project(tracer.to);
             const t = Math.min(1, tracer.age / combat.tracerSeconds);
             const x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+            // A short streak behind the head, along the line of flight, so the shot reads as a moving bullet.
+            const length = Math.hypot(x - a.x, y - a.y), tail = Math.min(length, TRACER_STREAK);
+            if (tail >= 1) line(image, x, y, Math.round(x - ((x - a.x) / length) * tail), Math.round(y - ((y - a.y) / length) * tail), SHOT_COLOR[tracer.team]);
             image.fillRect(x - 1, y - 1, 2, 2, SHOT_COLOR[tracer.team]);
         }
 
