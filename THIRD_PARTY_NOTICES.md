@@ -16,6 +16,10 @@
 
 These are selective adaptations, not unmodified upstream files. PXT globals, fibers, fixed-point arithmetic, spatial indexing, tile collisions, and scaled/rotated hitboxes are not ported. The substep scheduler and synchronous event dispatch are simplified local implementations, not claims of exact upstream equivalence.
 
+`src/core/info-hud.js` adapts the score and countdown that MakeCode draws on the game screen from `libs/game/info.ts` (`drawScore`, `drawTimer`, `formatDecimal` and the default HUD colours: white box, pink border and text; score top right, countdown top centre, flashing under ten seconds), and `src/core/font5.js` holds the ASCII subset (U+0020–U+007E) of `image.font5` from `libs/screen/text.ts` (which cites the micro:bit font as its source), with the original MIT notice retained. Lives, multiplayer banners, the game-over screen and high scores are not ported. `src/core/info.js` also tracks whether a score has been set, as MakeCode shows no score until then. All at the same revision as above.
+
+`src/core/game-over.js` and `src/core/game-over-art.js` adapt MakeCode's game over screen for a single-player game: from `libs/game/game.ts` (`_gameOverImpl`: the final frame becomes the background, the lose effect runs on it, the dialog appears after 400 ms and the cursor 500 ms later, then any button restarts; the default messages), `libs/game/textDialogs.ts` (`BaseDialog` with the 3×3 splash frame, `GameOverDialog` layout, the best-score logic, and the image art for the cursor, the small and large trophies and the sleepy icon, copied as image text), `libs/game/effects.ts` (`melt`, and `startScreenEffect`'s 15 repeats 125 ms apart) and `libs/game/mathUtil.ts` (`FastRandom`), at the same revision. The win effect (confetti), all sound, multiplayer scores and trophies, winner overrides, high-score saving, custom messages and effects, and custom dialog frames are not ported.
+
 `src/core/controller.js` selectively adapts default directional movement and controlled-sprite bindings from `libs/game/controller.ts`. `src/core/info.js` adapts score and deadline-based countdown operations from `libs/game/info.ts`, without the upstream HUD implementation.
 
 `src/core/image.js` is a local indexed-color storage implementation supporting the image semantics needed by this subset; it now exposes the shared drawing operations below. `src/phaser/renderer.js` is a local adapter using Phaser's public Graphics API.
@@ -40,7 +44,7 @@ The Portal widget API adapter and event harness are local implementations writte
 - Sources: `docs/tutorials/chase-the-pizza.md` (final example, including smiley and pizza image literals), and `libs/device/pxt.json` (default palette).
 - License: upstream root MIT license reviewed; the tutorial contains no separate license notice. Its Microsoft notice and terms are retained in `public/licenses/microsoft-MIT.txt`.
 
-`src/examples/chase-the-pizza.js` ports the final tutorial's sprite art, default controller movement, overlap scoring, inclusive random positioning, and three-second countdown reset. The browser adds stay-in-screen behavior, WASD, an HTML HUD, and restart controls. It does not import the tutorial's optional external extension, screenshots, or other documentation assets. `src/main.js` uses the default Arcade palette.
+`src/examples/chase-the-pizza.js` ports the final tutorial's sprite art, default controller movement, overlap scoring, inclusive random positioning, and three-second countdown reset. The browser adds stay-in-screen behavior, WASD, and restart controls. It does not import the tutorial's optional external extension, screenshots, or other documentation assets. `src/main.js` uses the default Arcade palette.
 
 ## Browser dependencies
 

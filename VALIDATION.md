@@ -28,6 +28,8 @@ Run `npm run dev` and open the localhost URL. Verify:
 
 - A 160×120 logical canvas showing the smiley, pizza, and Arcade background/palette.
 - Arrow and WASD movement, release to stop, and screen boundaries.
+- The score box (top right) and countdown box (top centre) drawn in the game as MakeCode draws them: white with a pink border, the countdown flashing under ten seconds.
+- The game over screen: the final frame melts, "GAME OVER" and the score appear in a black band after 400 ms, the button cursor after 900 ms, and any key then restarts.
 - Initial automatic collection, subsequent collection, one-point score increments, random relocation, and three-second timer reset.
 - Timeout freezing, R restart, and Restart button; repeat restarts without extra canvases or duplicate listeners.
 - Browser console free of errors; no external asset requests required.
@@ -36,6 +38,10 @@ Run `npm run dev` and open the localhost URL. Verify:
 The development host has been exercised in headless Chrome with real Phaser: canvas dimensions, arrow/WASD movement, keyboard-driven collection, timer reset, timeout, and both restart paths passed without browser errors. The rendered page was inspected from a screenshot. This does not establish Arcade simulator parity or cross-browser support.
 
 For browser automation importing the host module, use the actual module script URL from the page, including any Vite timestamp query. Importing a second URL for the entry module creates a second Phaser game and invalidates input tests.
+
+`tests/info-hud.test.js` checks the ported score and countdown drawing against the formulas in MakeCode's `info.ts`: box positions and colours, the score box flush with the right edge, hundredths in the small font, minutes beyond a minute, the colour flash on odd seconds under ten, a million-plus score in the small font, and showing the score only once one is set. It does not compare pixels with a real MakeCode screenshot, and the page was checked by eye only.
+
+`tests/game-over.test.js` checks the ported game over screen: the LFSR sequence, that melt only drips pixels down two rows, the 15 repeats 125 ms apart, the 400 ms and 900 ms timings, the dialog's frame, centring, message and score positions and colours, the blinking cursor, the sleepy icon and trophy, the best-score rules, and that the final frame is copied. It does not cover confetti or sound (not ported). In the browser pane the page ran at a few frames a second while the pane was not focused, so the screens were checked by stepping the game by hand.
 
 ## Deathmatch port
 

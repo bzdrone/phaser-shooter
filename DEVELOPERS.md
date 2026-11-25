@@ -24,7 +24,7 @@ The build includes third-party license notices under `dist/licenses/`. Vite warn
 
 Run `npm run dev` and open `/pizza.html` at the address Vite prints (normally `http://127.0.0.1:5173/`). Use **WASD or arrow keys** to move and **R** or the Restart button to restart. Collecting pizza adds a point, relocates it randomly, and resets a three-second countdown. Both sprites start centered, so the first pizza is collected automatically, as in the tutorial. The player stays within the screen as a browser convenience.
 
-The core handles movement, pixel overlaps, score, and countdown. Phaser handles drawing and keyboard input. The HUD and restart button are HTML. Desktop keyboard play only; no touch controls yet.
+The core handles movement, pixel overlaps, score, and countdown. Phaser handles drawing and keyboard input. The score and countdown are drawn on the canvas as MakeCode draws them (top right and top centre), and the game over screen is MakeCode's (melting final frame, dialog, then any key restarts). Only the restart button and notes are HTML. Desktop keyboard play only; no touch controls yet.
 
 ## The shooter (deathmatch)
 

@@ -43,6 +43,7 @@ b 5 5 5 5 d d 4 4 4 4 . . . . .
 export function createPizzaGame({ random = Math.random } = {}) {
     const arcade = new ArcadeRuntime();
     const { sprites, SpriteKind, controller, info } = arcade;
+    arcade.backgroundColor = 13; // scene.setBackgroundColor(13) in the tutorial
     const player = sprites.create(ArcadeImage.fromText(playerArt), SpriteKind.Player);
     controller.moveSprite(player);
     // Browser convenience: keep the smiley reachable without leaving the viewport.

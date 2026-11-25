@@ -47,7 +47,7 @@ export class ArcadeImage {
 
     fillRect(x, y, width, height, color) { fillRect(this, x, y, width, height, color); }
     drawTransparentImage(source, x, y) { drawTransparentImage(this, source, x, y); }
-    print(text, x, y, color = 1, scale = 1) { print(this, text, x, y, color, scale); }
+    print(text, x, y, color = 1, scale = 1, font) { print(this, text, x, y, color, scale, null, font); }
 
     clone() {
         const copy = new ArcadeImage(this.width, this.height);

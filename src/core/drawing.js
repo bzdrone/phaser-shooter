@@ -17,13 +17,13 @@ export function drawTransparentImage(target, source, x, y) {
 
 // Arcade's column-major glyph bits and newline advancement; fractional scaling is
 // an extension for native-sized Portal UI text, not PXT font-metric parity.
-export function print(image, text, x, y, color = 1, scale = 1, clip = null) {
+export function print(image, text, x, y, color = 1, scale = 1, clip = null, font = font8) {
     const origin = x;
     for (const char of String(text)) {
-        if (char === '\n') { x = origin; y += font8.charHeight * scale + 2; continue; }
+        if (char === '\n') { x = origin; y += font.charHeight * scale + 2; continue; }
         if (char.codePointAt(0) < 32) continue;
-        const glyph = font8.glyph(char.codePointAt(0));
-        for (let gx = 0; gx < font8.charWidth; gx++) for (let gy = 0; gy < font8.charHeight; gy++) {
+        const glyph = font.glyph(char.codePointAt(0));
+        for (let gx = 0; gx < font.charWidth; gx++) for (let gy = 0; gy < font.charHeight; gy++) {
             if (!(glyph[gx] & (1 << gy))) continue;
             const left = Math.floor(x + gx * scale), top = Math.floor(y + gy * scale);
             const right = Math.floor(x + (gx + 1) * scale), bottom = Math.floor(y + (gy + 1) * scale);
@@ -31,6 +31,6 @@ export function print(image, text, x, y, color = 1, scale = 1, clip = null) {
                 if (!clip || (px >= clip.x && py >= clip.y && px < clip.x + clip.width && py < clip.y + clip.height)) image.setPixel(px, py, color);
             }
         }
-        x += font8.charWidth * scale;
+        x += font.charWidth * scale;
     }
 }

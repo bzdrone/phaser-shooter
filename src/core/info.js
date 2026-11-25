@@ -1,12 +1,15 @@
 // Selective adaptation of Arcade score/countdown APIs; see THIRD_PARTY_NOTICES.md.
 export class ArcadeInfo {
     #score = 0;
+    #hasScore = false;
     #deadline;
     #onEnd;
 
     constructor(runtime) { this.runtime = runtime; }
     score() { return this.#score; }
-    setScore(value) { this.#score = Math.trunc(value); }
+    /** True once the score has been set or changed: MakeCode shows no score until then. */
+    get hasScore() { return this.#hasScore; }
+    setScore(value) { this.#score = Math.trunc(value); this.#hasScore = true; }
     changeScoreBy(value) { this.setScore(this.#score + value); }
     get countdownActive() { return this.#deadline !== undefined; }
     countdown() { return this.countdownActive ? Math.max(0, (this.#deadline - this.runtime.time) / 1000) : 0; }
