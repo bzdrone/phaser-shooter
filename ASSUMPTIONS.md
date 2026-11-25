@@ -94,6 +94,7 @@ The widget model is in `ui.js` and the drawing in `ui-arcade.js`; none of this w
 | Fills | `GradientLeft` is opaque at the left edge and clear at the right (and likewise for the other three); outlines are 4 px (thick) or 2 px (thin); `Blur` is a darkened translucent fill | `ui-arcade.js` | guess (the gradient direction is read from how Besieged lays out its panel) |
 | Images | `AddUIImage`, `AddUIWeaponImage` and `AddUIGadgetImage` draw a label (the item's name or a short word) in place of the game's art, which is not available; icons also get an outline, weapon and gadget pictures do not | `ui-arcade.js` | limitation |
 | Text | the one 8 px bitmap font, scaled to the size: letters are blockier and wider than the game's font, so a line too wide for its widget is drawn smaller (not below 8 px) instead of cut off, and two labels the script placed side by side can touch | `ui-arcade.js` | limitation |
+| Smooth renderer (`?ui=phaser`) | draws the same widget model with Phaser Graphics (fills, real gradients, outlines) and Text, one fill and one text object per widget, layered in widget order; text is in the font stack Bahnschrift, Segoe UI, Helvetica Neue, Arial Narrow, Arial, sans-serif, sized 1:1 in UI units, and shrinks to fit its widget; `Blur` is still a darkened fill | `src/phaser/ui-phaser.js` | guess (a stand-in until the game's look is known; the font is whatever the browser has) |
 | Widget names | unique among the children of one parent (from the Rush template) | `ui.js` | inferred |
 
 ## Presentation

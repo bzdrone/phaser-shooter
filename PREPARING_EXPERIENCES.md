@@ -47,6 +47,7 @@ The page follows your soldier from above (the **shooter view**) with your script
 - **Move and fight:** **WASD** or the arrow keys move you (about 6 m/s). Hold **Space** or **J** to shoot: the nearest enemy within 60 m is auto-aimed, and with none in range you fire along the way you face.
 - **Time:** Pause, Slower and Faster (×1 to ×64), and Restart.
 - **Zoom:** **Z** / **X**, the mouse wheel or the buttons in the shooter view.
+- **Your script's UI:** buttons work with the pointer while the script has UI input mode on, and **E** uses an interact point (a shop, say) you stand at. The UI is drawn with the Arcade bitmap font by default; add `ui=phaser` to the page address for smooth text and gradients drawn by Phaser (the look is a stand-in; the game's own font and colours are not matched yet). In the browser console, `portalDebug.ui()` prints the widget tree (where each widget is drawn, its fill, text, button state and who can see it) and, with `ui=phaser`, `portalDebug.phaser()` prints the Phaser objects, to help work out why a UI looks wrong.
 - **Debug panel:** teleport to a capture point, an HQ or next to another soldier (each list nearest first), and **Respawn me** and **Heal me**.
 
 There is no terrain: the map is the experience's objects drawn as markers on the combat area's floor, and soldiers walk straight lines. These are developer conveniences, not Portal behaviour.
