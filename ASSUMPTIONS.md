@@ -61,12 +61,13 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
 | Weapon | hitscan; 60 m range, 25 damage, 0.35 s between shots; 60% hit chance at point blank, falling to 30% of that at maximum range | `combat.js` `RIFLE` | guess |
+| Settings from the export | only the maps, team sizes and the name are used (the script is the same for every map in the rotation; a map the script does not suit may misbehave); AI capacity, factions, scoreboard type and the other mutators are ignored | `experience.js` | limitation |
 | Soldier health | 100 | `world.js` | guess |
 | AI engagement | stops and fights the nearest enemy within 45 m | `combat.js` | guess |
 | Line of sight, cover, recoil, projectile travel | not simulated | `combat.js` | limitation |
 | The controlled soldier's shot | auto-aims at the nearest enemy in range; with none, fires along its facing and hits only what is within 1 m of the line | `combat.js` | guess |
 | `AISetTarget`, vehicles, equipment | not simulated | `api.js` | limitation |
-| Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to 16, go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
+| Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to the experience's human capacity (read from the export's `teamComposition`, else its per-team maximum, else 16), go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
 | A call that acts on an object that does not exist (such as `EnableHQ` for a missing sector) | does nothing, recorded in `host.warnings` | `api.js` | inferred (the Rush template does it) |
 
 ## Presentation

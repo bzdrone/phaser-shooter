@@ -23,11 +23,17 @@ Which map objects you need depends on your script. A Conquest-style experience n
 Needs Node.js 24+ (TypeScript types are stripped with Node's built-in transformer).
 
 ```sh
-node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map
+node tools/prepare-portal.mjs <script.ts> <strings.json> --map --experience <your-export.json>
 npm run dev
 ```
 
-To keep several experiences side by side, add `--name <name>`; the page then opens with `?experience=<name>` after its address. An experience with no AI spawners (Rush, for example) expects people on the teams, so the page fills each team with simulated players (16 by default; add `players=<n>` to the page address to change it, up to 64). Open the match page at the address Vite prints (the README names the page). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. Run it again whenever the script or map changes, then reload the page.
+`--experience` is optional. Give it the experience export you converted (the same file you dropped on the web page) and the simulator reads three things from it: the maps (so the spatial file argument can be left out), the team sizes and the experience name. If the experience has several maps in its rotation, the page shows a Map drop-down to switch between them (`map=<n>` in the address picks one to start with). That is all it takes from the export; the rules and every other setting are ignored. Without it, or for anything the export does not say, the defaults apply (16 players a side), and you must give a spatial file after the strings file.
+
+To keep several experiences side by side, add `--name <name>`; the page then opens with `?experience=<name>` after its address. An experience with no AI spawners (Rush, for example) expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; add `players=<n>` to the page address to change it, up to 64). Open the match page at the address Vite prints (the README names the page). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. The script and strings stay separate files so you can edit and debug them: run the command again after each change (the export is read each time), then reload the page.
+
+## Script notes
+
+Below the match, a **Script notes** panel lists what your script has touched that the simulator does not really do, with how many times: calls it does not support at all, calls it accepts but ignores (sound, music, scoreboard, vehicles and similar), things it tolerated with a stand-in, and any errors the script threw. A script with nothing to report shows no panel. Use it to tell what is real in the simulation and what is not.
 
 ## Trust
 

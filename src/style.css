@@ -40,3 +40,10 @@ label { color: #d5e4f4; } select { margin-left: 6px; padding: 8px; border-radius
 .map-menu { position: fixed; z-index: 10; margin: 0; padding: 4px; list-style: none; background: #182237; border: 1px solid #2b3a57; border-radius: 8px; box-shadow: 0 6px 20px #0008; }
 .map-menu[hidden] { display: none; }
 .map-menu button { display: block; width: 100%; text-align: left; padding: 6px 12px; white-space: nowrap; }
+
+.notes { margin: 12px 0; padding: 8px 12px; background: #182237; border: 1px solid #2b3a57; border-radius: 8px; font-size: .9rem; }
+.notes summary { cursor: pointer; }
+.notes h3 { margin: 12px 0 4px; font-size: .8rem; color: #9dded3; text-transform: uppercase; letter-spacing: .08em; }
+.notes p { margin: 0 0 4px; color: #aebdd2; }
+.notes ul { margin: 0; padding-left: 20px; }
+.notes .count { color: #aebdd2; }

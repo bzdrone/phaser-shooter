@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
+import { DEFAULT_SETTINGS } from './portal/experience.js';
+import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
 import { MapView } from './portal/map-view.js';
@@ -8,7 +10,6 @@ import { WorldView, ZOOM_SIZES } from './portal/world-view.js';
 
 const $ = id => document.getElementById(id);
 const SPEEDS = [1, 4, 16, 64];
-const SIMULATED_PLAYERS_PER_TEAM = 16; // for experiences with no AI spawners
 const DEFAULT_ZOOM = 2; // 240×135 view pixels, 60×34 m
 let prepared, simulation, worldView, mapView, hud, game;
 let paused = false;
@@ -31,17 +32,81 @@ function refresh() {
     $('roster').textContent = `Blue: ${owned(1)} points, ${soldiers(1)} soldiers · Red: ${owned(2)} points, ${soldiers(2)} soldiers · Neutral points: ${owned(0)}`;
 }
 
+/** The map being played: the one picked in the drop-down (an experience with several maps), else the module's map. */
+let mapIndex = 0;
+const currentMap = () => prepared.maps?.[mapIndex]?.map ?? prepared.map;
+const mapLabel = id => String(id).replace(/-ModBuilderCustom\d*$/i, '').replace(/^MP_/, '').replace(/_/g, ' ');
+function installMapChoice() {
+    const maps = prepared.maps ?? [];
+    if (maps.length < 2) return;
+    const select = $('map-choice');
+    maps.forEach((entry, i) => select.append(new Option(mapLabel(entry.id), String(i))));
+    const asked = Number(new URLSearchParams(location.search).get('map'));
+    if (Number.isInteger(asked) && asked >= 0 && asked < maps.length) mapIndex = asked;
+    select.value = String(mapIndex);
+    $('map-choice-label').hidden = false;
+    select.onchange = () => {
+        mapIndex = Number(select.value);
+        restart().then(() => game.canvas.focus()).catch(error => { $('status').textContent = error.message; });
+    };
+}
+
+// Script notes: what the running script has touched that the simulator ignores, lacks, tolerates or fails on.
+const NOTE_SECTIONS = [
+    ['errors', 'Errors', 'The script threw these. The rule that failed stopped at that point.'],
+    ['unsupported', 'Not supported', 'Called by the script but not simulated at all: the call returned nothing.'],
+    ['ignored', 'Ignored', 'Accepted but has no effect here (sound, music, scoreboard, vehicles and so on).'],
+    ['warnings', 'Tolerated', 'The simulator carried on after these, with a stand-in.'],
+];
+let notesSignature = '';
+function renderNotes() {
+    if (!simulation) return;
+    const notes = scriptNotes(simulation.host);
+    const signature = JSON.stringify(notes);
+    if (signature === notesSignature) return;
+    notesSignature = signature;
+    const details = $('notes');
+    details.hidden = !hasNotes(notes);
+    if (details.hidden) return;
+    const total = NOTE_SECTIONS.reduce((sum, [key]) => sum + notes[key].length, 0);
+    $('notes-summary').textContent = `Script notes (${total})`;
+    const parts = [];
+    for (const [key, title, explanation] of NOTE_SECTIONS) {
+        if (!notes[key].length) continue;
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        const about = document.createElement('p');
+        about.textContent = explanation;
+        const list = document.createElement('ul');
+        for (const { text, count } of notes[key].slice(0, 30)) {
+            const item = document.createElement('li');
+            item.textContent = text;
+            const times = document.createElement('span');
+            times.className = 'count';
+            times.textContent = ` × ${count}`;
+            item.append(times);
+            list.append(item);
+        }
+        parts.push(heading, about, list);
+    }
+    $('notes-body').replaceChildren(...parts);
+}
+
 async function restart() {
     simulation?.dispose();
-    simulation = new PortalSimulation({ strings: prepared.strings, spatial: prepared.map });
+    notesSignature = '';
+    // Probe mode: a `mod` function the simulator lacks is recorded (see the script notes) and the script keeps running.
+    simulation = new PortalSimulation({ strings: prepared.strings, spatial: currentMap(), probe: true });
     simulation.host.captureRejections();
     simulation.load(prepared.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
     // An experience with no AI spawners expects people to fill the teams: add simulated players that play the objectives.
     if (!simulation.world.all('Spawner').length) {
         const asked = Number(new URLSearchParams(location.search).get('players'));
-        simulation.fillTeams(Number.isInteger(asked) && asked > 0 && asked <= 64 ? asked : SIMULATED_PLAYERS_PER_TEAM);
+        // Team sizes come from the experience export when one was given to prepare-portal, else the defaults; ?players=<n> wins.
+        simulation.fillTeams(Number.isInteger(asked) && asked > 0 && asked <= 64 ? asked : (prepared.settings ?? DEFAULT_SETTINGS).humanCapacity);
     }
+    if (prepared.settings?.name) document.title = `${prepared.settings.name}: ${document.title.split(': ').pop()}`;
     hud = new ConquestHud(simulation);
     await simulation.start();
     worldView = new WorldView(simulation, { width: ZOOM_SIZES[zoomIndex][0], height: ZOOM_SIZES[zoomIndex][1] });
@@ -186,7 +251,7 @@ function installDebugPanel() {
     }
     $('respawn').onclick = () => respawnHuman(simulation).then(() => game.canvas.focus());
     $('heal').onclick = () => { healHuman(simulation); game.canvas.focus(); };
-    const timer = setInterval(renderDebug, 400);
+    const timer = setInterval(() => { renderDebug(); renderNotes(); }, 400);
     window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
     renderDebug();
 }
@@ -221,8 +286,10 @@ try {
     const requested = new URLSearchParams(location.search).get('experience') ?? 'conquest';
     if (!/^[a-z0-9-]+$/.test(requested)) throw new Error('the experience name must be lowercase letters, digits and hyphens');
     const url = `/__portal-preview/${requested}.js`;
-    prepared = await import(/* @vite-ignore */ url);
+    try { prepared = await import(/* @vite-ignore */ url); }
+    catch { throw new Error(`there is no prepared experience named "${requested}" (looked for local/portal-preview/${requested}.js)`); }
     if (!prepared.map) throw new Error('the prepared module has no map; prepare it with --map');
+    installMapChoice();
     await restart();
     game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 1920, height: 1080,
         pixelArt: true, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },

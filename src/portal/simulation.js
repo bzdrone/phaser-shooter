@@ -211,12 +211,14 @@ export class PortalSimulation {
 
     /**
      * Adds simulated players (they look like human players to the script, and play the objectives and fight on their own) until
-     * each team has `perTeam` soldiers. For experiences with no AI spawners, which expect people to fill the teams.
+     * each team has `perTeam` soldiers (one number for both teams, or `{ 1: n, 2: n }`). For experiences with no AI spawners,
+     * which expect people to fill the teams.
      */
     fillTeams(perTeam) {
         for (const team of [1, 2]) {
+            const target = typeof perTeam === 'number' ? perTeam : perTeam[team] ?? 0;
             let count = this.world.players.filter(p => p.team.id === team).length;
-            for (; count < perTeam; count++) {
+            for (; count < target; count++) {
                 const soldier = this.world.addPlayer({ team, ai: false, name: `Player ${team}-${count + 1}`, position: this.spawnPosition(this.world.team(team)) });
                 soldier.simulated = true;
             }

@@ -9,6 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { DEFAULT_SETTINGS } from '../src/portal/experience.js';
 import { ConquestHud } from '../src/portal/hud.js';
 import { MapView } from '../src/portal/map-view.js';
 import { PortalSimulation } from '../src/portal/simulation.js';
@@ -77,7 +78,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     simulation.host.captureRejections();
     simulation.load(module.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
-    if (!simulation.world.all('Spawner').length) simulation.fillTeams(16); // no AI spawners: simulated players fill the teams, as on the page
+    if (!simulation.world.all('Spawner').length) simulation.fillTeams((module.settings ?? DEFAULT_SETTINGS).humanCapacity); // no AI spawners: simulated players fill the teams, as on the page
     const hud = new ConquestHud(simulation);
     await simulation.start();
     for (let t = 0; t < seconds; t += 0.5) await simulation.step(0.5);

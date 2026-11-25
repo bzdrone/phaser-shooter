@@ -11,7 +11,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetScoreboardType', 'SetScoreboardHeader', 'SetScoreboardColumnNames', 'SetScoreboardColumnWidths', 'SetScoreboardPlayerValues',
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
-    'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
+    'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget',
 ];
 
 /** `mod` functions whose first argument is the object they act on. */
@@ -139,6 +139,14 @@ export function createWorldApi(world, sim) {
             return undefined;
         };
     }
-    for (const name of ACCEPTED_AND_IGNORED) if (!(name in api)) api[name] = () => undefined;
+    // Accepted and ignored: nothing happens, but the call is counted in `host.ignored` so a creator can see what has no effect.
+    for (const name of ACCEPTED_AND_IGNORED) {
+        if (name in api) continue;
+        api[name] = () => {
+            const ignored = sim.host?.ignored;
+            if (ignored) ignored.set(name, (ignored.get(name) ?? 0) + 1);
+            return undefined;
+        };
+    }
     return api;
 }

@@ -20,6 +20,7 @@ export class PortalHost {
         this.warnings = []; // calls the simulator tolerated, such as reading the position of a missing object
         this.logs = []; // mod.SendErrorReport output
         this.unsupported = new Map(); // name -> { calls, example }
+        this.ignored = new Map(); // name -> calls of `mod` functions that are accepted but have no effect here
         this.objects = new Map(); // type -> objects that receive Ongoing<type> every tick
         this.timeLimit = Infinity;
 

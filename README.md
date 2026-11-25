@@ -114,7 +114,7 @@ Not implemented: navigation, vehicles, terrain, scoreboard and audio behaviour. 
 The development-only `/conquest.html` page follows your soldier from above, like the deathmatch: the same pixel-art soldier sprites (your white helmet stripe, blue and red teams), floor tile and palette, drawn at Arcade resolution (4 px per metre) and scaled by a whole factor to the 1920×1080 Portal UI reference, so UI drawn at native resolution lines up with the world. The default view is 240×135 pixels (60 × 34 m, scaled ×8); **Z / X** or the Zoom buttons step through 40 × 22 m to 80 × 45 m, and **M** or Overview shows the whole map. The script's own Portal UI is drawn over the world, plus a stand-in for the game's native HUD (team tickets and your health) built from ordinary Portal UI widgets. Prepare the script with the full map, then start the dev server:
 
 ```sh
-node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.json> --map [--name <name>]   # writes local/portal-preview/<name>.js (default conquest)
+node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> [<map.spatial.json>] --map [--name <name>] [--experience <export.json>]   # writes local/portal-preview/<name>.js (default conquest); the maps (when no spatial file is given), team sizes and name can come from the export
 npm run dev
 ```
 
