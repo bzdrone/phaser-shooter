@@ -63,6 +63,14 @@ export function createWorldApi(world, sim) {
         UndeployPlayer: player => sim.undeploy(player),
         // Deploying. (Assumption: a player deploys on its own once it is allowed to, after the redeploy time.)
         DeployPlayer: player => sim.deployNow(player),
+        // Deploys a waiting player at a spawner (by ObjId or object): at one of its spawn points, else at the object itself.
+        SpawnPlayerFromSpawnPoint: (player, target) => {
+            const object = typeof target === 'number' ? world.spatialObject(target) : target;
+            const points = (object?.SpawnPoints ?? []).filter(point => point?.position);
+            const spot = points.length ? points[Math.floor(sim.host.core.random() * points.length)] : object;
+            if (!spot?.position) return sim.host?.warnings.push('mod.SpawnPlayerFromSpawnPoint: no such spawn point, ignored');
+            sim.spawnFrom(player, spot.position);
+        },
         EnablePlayerDeploy: (player, allowed) => { player.deployAllowed = Boolean(allowed); },
         EnableAllPlayerDeploy: enabled => {
             sim.deployEnabled = Boolean(enabled);

@@ -142,10 +142,21 @@ export class PortalSimulation {
         this.deploy(player);
     }
 
+    /**
+     * `mod.SpawnPlayerFromSpawnPoint`: deploys a waiting player at a given spot now, whether or not deploying is enabled (a script
+     * calls it from `OnPlayerUndeploy` to send a player somewhere other than the usual deploy points, such as a jail).
+     */
+    spawnFrom(player, position) {
+        if (player.alive) return;
+        player.spawnAt = position;
+        this.deployNow(player);
+    }
+
     async deploy(player) {
         player.alive = true;
         player.health = player.maxHealth;
-        player.position = { ...this.deployPosition(player.team) };
+        player.position = { ...(player.spawnAt ?? this.deployPosition(player.team)) };
+        player.spawnAt = undefined;
         player.cooldown = 0;
         await this.dispatch('OnPlayerDeployed', player);
     }
@@ -216,7 +227,8 @@ export class PortalSimulation {
                 player.diedAt = undefined;
                 player.undeployed = false;
                 if (!undeployed) await this.dispatch('OnPlayerUndeploy', player);
-                await this.deploy(player);
+                if (!player.alive) await this.deploy(player); // the script may have deployed it itself (mod.SpawnPlayerFromSpawnPoint)
+
             }
         }
     }

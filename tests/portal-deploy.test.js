@@ -104,3 +104,30 @@ test('an undeployed human goes back to the deploy screen and deploys again; Depl
     assert.equal(log.length, before);
     sim.dispose();
 });
+
+test('mod.SpawnPlayerFromSpawnPoint called from OnPlayerUndeploy deploys the player at that spawner once', async () => {
+    const spatial = { Portal_Dynamic: [
+        { type: 'HQ_PlayerSpawner', name: 'TEAM_1_HQ', ObjId: 1, position: { x: 0, y: 0, z: 0 }, InfantrySpawns: [] },
+        { type: 'PlayerSpawner', name: 'Jail', ObjId: 5000, position: { x: 500, y: 74, z: -26 }, SpawnPoints: ['a'], linked: ['SpawnPoints'] },
+        { type: 'SpawnPoint', name: 'a', id: 'a', position: { x: 505, y: 74, z: -24 } }] };
+    const sim = new PortalSimulation({ spatial });
+    const deployed = [];
+    sim.load(mod => ({
+        OnPlayerUndeploy: player => { mod.SpawnPlayerFromSpawnPoint(player, 5000); },
+        OnPlayerDeployed: player => { deployed.push({ ...player.position }); },
+    }));
+    const player = sim.addSoldier({ team: 1, ai: false, name: 'You' });
+    sim.human = player;
+    await sim.start();
+    assert.equal(deployed.length, 1);
+    sim.damage(player, 1000);
+    await sim.step(6);
+    assert.equal(player.alive, true, 'sent to the jail');
+    assert.deepEqual([player.position.x, player.position.y, player.position.z], [505, 74, -24]);
+    assert.equal(deployed.length, 2, 'deployed once, not twice');
+    sim.host.api.SpawnPlayerFromSpawnPoint(player, 5000);
+    assert.equal(deployed.length, 2, 'a living player is not redeployed');
+    sim.host.api.SpawnPlayerFromSpawnPoint(sim.addSoldier({ team: 1 }), 424242);
+    assert.ok(sim.host.warnings.some(w => /no such spawn point/.test(w)));
+    sim.dispose();
+});
