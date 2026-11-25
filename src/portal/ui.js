@@ -208,6 +208,15 @@ export class PortalUI {
         return 'base';
     }
 
+    /** The colour (x, y, z in 0..1) and alpha a widget's fill is drawn with: a button's state colour and alpha multiply its own. */
+    fillOf(widget) {
+        const { bgColor, bgAlpha } = widget;
+        if (!widget.button) return { x: bgColor.x, y: bgColor.y, z: bgColor.z, alpha: bgAlpha };
+        const state = this.buttonState(widget);
+        const tint = widget.button[`${state}Color`];
+        return { x: bgColor.x * tint.x, y: bgColor.y * tint.y, z: bgColor.z * tint.z, alpha: bgAlpha * widget.button[`${state}Alpha`] };
+    }
+
     render() {
         const key = this.viewer();
         if (key !== this.viewerKey) { this.viewerKey = key; this.dirty = true; }

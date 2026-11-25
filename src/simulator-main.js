@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
+import { PhaserUIRenderer } from './phaser/ui-phaser.js';
 import { DEFAULT_SETTINGS, overrideSettings } from './portal/experience.js';
 import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
@@ -126,7 +127,13 @@ class MapScene extends Phaser.Scene {
         this.simulation = simulation;
         this.makeWorldRenderer();
         this.mapRenderer = new SurfaceRenderer(this, mapView.surface);
-        this.uiRenderer = new SurfaceRenderer(this, simulation.ui.surface);
+        // The script's UI is drawn by the Arcade-derived renderer (default: ?ui=arcade) or by Phaser's own text and shapes (?ui=phaser).
+        if (new URLSearchParams(location.search).get('ui') === 'phaser') {
+            this.phaserUi = new PhaserUIRenderer(this);
+            simulation.ui.renderer = this.phaserUi;
+            simulation.ui.dirty = true;
+            (window.portalDebug ??= {}).phaser = () => this.phaserUi.dump();
+        } else this.uiRenderer = new SurfaceRenderer(this, simulation.ui.surface);
         // The world view is a small Arcade-resolution surface scaled up by a whole factor to the 1920×1080 UI reference.
         this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,M,Z,X,E');
         this.keys.E.on('down', () => simulation.interact());
@@ -166,7 +173,7 @@ class MapScene extends Phaser.Scene {
         canvas.tabIndex = 0;
         canvas.onpointerdown = () => canvas.focus();
         canvas.setAttribute('aria-label', 'Top-down view of the simulated match following your soldier, with the script\'s Portal UI. WASD or arrows move, Space shoots, M switches to the map view and back.');
-        this.events.once('shutdown', () => { this.worldRenderer.destroy(); this.mapRenderer.destroy(); this.uiRenderer.destroy(); canvas.onpointerdown = null; });
+        this.events.once('shutdown', () => { this.worldRenderer.destroy(); this.mapRenderer.destroy(); this.uiRenderer?.destroy(); this.phaserUi?.destroy(); canvas.onpointerdown = null; });
     }
     makeWorldRenderer() {
         this.worldRenderer?.destroy();
@@ -199,7 +206,7 @@ class MapScene extends Phaser.Scene {
             this.worldRenderer.upload();
         }
         hud.update();
-        if (simulation.ui.render()) this.uiRenderer.upload();
+        if (simulation.ui.render()) this.uiRenderer?.upload();
     }
 }
 

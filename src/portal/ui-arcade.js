@@ -36,10 +36,8 @@ export class ArcadeUIRenderer {
 
     /** The colour and alpha a widget's fill is drawn with: a button's state colour multiplies its own. */
     fillColor(widget, ui) {
-        if (!widget.button) return rgba(widget.bgColor, widget.bgAlpha);
-        const state = ui.buttonState(widget);
-        const tint = widget.button[`${state}Color`], alpha = widget.button[`${state}Alpha`];
-        return rgba({ x: widget.bgColor.x * tint.x, y: widget.bgColor.y * tint.y, z: widget.bgColor.z * tint.z }, widget.bgAlpha * alpha);
+        const fill = ui.fillOf(widget);
+        return rgba(fill, fill.alpha);
     }
 
     drawFill(widget, box, ui) {
