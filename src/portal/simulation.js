@@ -47,6 +47,15 @@ export class PortalSimulation {
     /** Fire-and-forget event dispatch; failures are recorded in host.errors. */
     fire(name, ...args) { return this.host.emit(name, ...args).catch(() => {}); }
 
+    /**
+     * Dispatches an event and waits for its handler to settle, except for what it is waiting on: scripts routinely `await mod.Wait(...)`
+     * inside a handler, and time only moves in `step`, so waiting for the whole handler would never finish.
+     */
+    async dispatch(name, ...args) {
+        const done = this.fire(name, ...args);
+        await Promise.race([done, this.host.scheduler.advance(0)]);
+    }
+
     load(createEvents) { this.host.load(createEvents); return this; }
 
     /** The team an HQ belongs to: a `TEAM_<n>` name, else its ObjId when that is a team id, else 3xx for team 1 and 4xx for team 2. */
@@ -90,7 +99,7 @@ export class PortalSimulation {
         player.health = player.maxHealth;
         player.position = { ...this.deployPosition(player.team) };
         player.cooldown = 0;
-        await this.fire('OnPlayerDeployed', player);
+        await this.dispatch('OnPlayerDeployed', player);
     }
 
     /**
@@ -101,8 +110,8 @@ export class PortalSimulation {
     async start() {
         this.host.tick();
         await this.host.scheduler.advance(0);
-        for (const player of this.world.players) await this.fire('OnPlayerJoinGame', player);
-        await this.fire('OnGameModeStarted');
+        for (const player of this.world.players) await this.dispatch('OnPlayerJoinGame', player);
+        await this.dispatch('OnGameModeStarted');
         await this.spawnRequestedBots();
         for (const player of this.world.players.filter(p => !p.alive)) await this.deploy(player);
     }
@@ -149,11 +158,11 @@ export class PortalSimulation {
             if (player.ai && spawner?.unspawnOnDead) {
                 if (waited < (spawner.unspawnDelay ?? 3)) continue;
                 this.world.removePlayer(player);
-                await this.fire('OnPlayerUndeploy', player);
-                await this.fire('OnPlayerLeaveGame', player.id);
+                await this.dispatch('OnPlayerUndeploy', player);
+                await this.dispatch('OnPlayerLeaveGame', player.id);
             } else if (waited >= this.respawnDelay) {
                 player.diedAt = undefined;
-                await this.fire('OnPlayerUndeploy', player);
+                await this.dispatch('OnPlayerUndeploy', player);
                 await this.deploy(player);
             }
         }
@@ -172,9 +181,9 @@ export class PortalSimulation {
                 position: { ...(request.spawner?.position ?? vec()) } });
             bot.alive = true;
             bot.spawner = request.spawner;
-            await this.fire('OnPlayerJoinGame', bot);
-            await this.fire('OnSpawnerSpawned', bot, request.spawner);
-            await this.fire('OnPlayerDeployed', bot);
+            await this.dispatch('OnPlayerJoinGame', bot);
+            await this.dispatch('OnSpawnerSpawned', bot, request.spawner);
+            await this.dispatch('OnPlayerDeployed', bot);
         }
     }
 

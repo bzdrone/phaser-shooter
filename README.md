@@ -61,7 +61,7 @@ mod.OnPlayerEarnedKill((killer, victim, weaponKind) => {});
 
 ## Preview a Portal mod's UI and rules
 
-These pages need your own script, strings and map; see [BRING_YOUR_OWN_EXPERIENCE.md](BRING_YOUR_OWN_EXPERIENCE.md). The repository ships none.
+These pages need your own TypeScript experience script, its strings and your experience export (or a map); see [BRING_YOUR_OWN_EXPERIENCE.md](BRING_YOUR_OWN_EXPERIENCE.md). The repository ships none.
 
 The development-only `/portal.html` page shows the **actual converted arena from above** underneath the mod's Portal UI. Supply the matching spatial file along with the trusted script and strings. The compound renders as a 25×19-tile arena (400×304 Arcade pixels; 100×76 m in Portal), including rooms, doorways, courtyard cover, and three spawns per team. This is not a first-person Portal renderer.
 

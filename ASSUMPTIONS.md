@@ -21,13 +21,14 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 |---|---|---|---|
 | Ongoing rules fire when their condition becomes true, per object; event rules fire on every matching event | edge triggered vs not | `modlib.js` | inferred |
 | Ongoing rules tick once before `OnGameModeStarted` | scripts initialise variables in an Ongoing rule that `OnGameModeStarted` reads | `simulation.js` `start` | inferred |
+| An event handler that waits (`await mod.Wait(...)`) | the match carries on without it: `start` and deploys return once the handler's first stretch has run, and the wait finishes as simulated time passes | `simulation.js` `dispatch` | inferred (hand-written scripts do this routinely) |
 | A rule continues after `mod.Wait` on the simulated clock; a call to another subroutine is not awaited by its caller | virtual-time scheduler | `scheduler.js`, `host.js` | inferred |
 | A variable that was never set | reads as 0 | `core-api.js` | guess |
 | Reading the position or rotation of a missing object (for example `ClosestPlayerTo` for a team with nobody alive) | origin, recorded in `host.warnings` | `api.js` | guess |
 | `AllPlayers` | includes soldiers that are not deployed | `world.js`, `api.js` | guess |
 | Looking up a UI widget that does not exist (yet) | returns a detached widget, so later updates do nothing; recorded in `host.warnings` | `ui.js`, `simulation.js` | guess |
 | Array helpers and `CountOf` on a variable that was never set (reads as 0) | treated as an empty array | `modlib.js`, `core-api.js` | guess |
-| Many `mod` calls (sound, music, scoreboard, vehicles, equipment, damage factors, `AIForceFire`) | accepted and ignored | `api.js` `ACCEPTED_AND_IGNORED` | limitation |
+| Many `mod` calls (sound, music, scoreboard, vehicles, equipment, world icons, effects, VFX, AI aim toggles, damage factors, `AIForceFire`) | accepted and ignored | `api.js` `ACCEPTED_AND_IGNORED` | limitation |
 
 ## Objectives and deployment
 

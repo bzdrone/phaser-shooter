@@ -12,6 +12,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
     'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget',
+    'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'AddUIImage', 'SetUIImageColor', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
 /** `mod` functions whose first argument is the object they act on. */

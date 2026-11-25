@@ -18,10 +18,12 @@ export function preparePortal(source, strings, spatial = null, { rawMap = false,
     const withoutModlib = source.replace(/^import \* as modlib from ['"]modlib['"];?\s*$/gm, '');
     if (/^\s*import\b/m.test(withoutModlib)) throw new Error('Only the modlib import is supported in this preview');
     const js = stripTypeScriptTypes(withoutModlib, { mode: 'transform' });
+    // Hand-written experiences export helpers, classes and constants beside the event functions (and some have no
+    // OnGameModeStarted). Every top-level export keyword is dropped; the exported On* functions are the events.
     const events = [...js.matchAll(/^export (?:async )?function (On\w+)\(/gm)].map(match => match[1]);
-    if (!events.includes('OnGameModeStarted')) throw new Error('Expected an exported OnGameModeStarted event');
-    const body = js.replace(/^export (?=(?:async )?function On\w+\()/gm, '');
-    if (/^\s*export\b/m.test(body)) throw new Error('Only Portal event function exports are supported');
+    if (!events.length) throw new Error('Expected at least one exported event function, such as OnGameModeStarted');
+    const body = js.replace(/^export (?=(?:async\s+)?(?:function|class|const|let|var|enum)\b)/gm, '');
+    if (/^\s*export\b/m.test(body)) throw new Error('Only exported functions, classes and variables are supported (not export lists or default exports)');
     return `// Generated trusted local preview. Do not publish.\nexport const strings = ${JSON.stringify(strings)};\nexport const level = ${JSON.stringify(spatial && !rawMap ? readSpatialArena(spatial) : null)};\nexport const map = ${JSON.stringify(spatial && rawMap ? spatial : null)};\nexport const settings = ${JSON.stringify(settings)};\nexport const maps = ${JSON.stringify(maps)};\nexport function createEvents(mod, modlib) {\n${body}\nreturn { ${events.join(', ')} };\n}\n`;
 }
 

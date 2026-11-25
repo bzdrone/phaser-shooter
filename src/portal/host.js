@@ -113,6 +113,9 @@ export class PortalHost {
 
     dispose() {
         this.scheduler.dispose();
-        this.release?.();
+        // A rule that was mid-await can still fail a moment after the host is disposed; keep catching those for a short while
+        // so they are recorded instead of ending the process.
+        const release = this.release;
+        if (release) setTimeout(release, 250).unref?.();
     }
 }
