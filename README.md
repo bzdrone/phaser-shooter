@@ -30,11 +30,11 @@ node tools/prepare-portal.mjs <your-folder>
 npm run dev
 ```
 
-Then open `/simulator.html`. The full steps, what the simulator reads from your export, the page controls and the **Script notes** panel are in [BRING_YOUR_OWN_EXPERIENCE.md](BRING_YOUR_OWN_EXPERIENCE.md). Prepared scripts are trusted JavaScript and are not sandboxed: only prepare scripts you trust.
+Then open `/simulator.html`. The full steps, what the simulator reads from your export, the page controls and the **Script notes** panel are in [PREPARING_EXPERIENCES.md](PREPARING_EXPERIENCES.md). Prepared scripts are trusted JavaScript and are not sandboxed: only prepare scripts you trust.
 
 ## What it does and does not do
 
-The simulator checks your rules, scoring and UI flow; it makes no claim about balance, feel or exact game behaviour, and it guesses where it has to. [SCOPE.md](SCOPE.md) says what is supported and what is not, and [ASSUMPTIONS.md](ASSUMPTIONS.md) lists every guess and its status.
+The simulator checks your rules, scoring and UI flow; it makes no claim about balance, feel or exact game behaviour, and it guesses where it has to. [SCOPE.md](SCOPE.md) says what is supported and what is not ([UNSUPPORTED_MODS.md](UNSUPPORTED_MODS.md) covers older mods and the SDK's `unsupported` examples), and [ASSUMPTIONS.md](ASSUMPTIONS.md) lists every guess and its status.
 
 ## For contributors
 

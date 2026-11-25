@@ -1,6 +1,6 @@
 # Developing
 
-Notes for people working on the code. For using the simulator with your own experience, see [BRING_YOUR_OWN_EXPERIENCE.md](BRING_YOUR_OWN_EXPERIENCE.md); for what is and is not supported, [SCOPE.md](SCOPE.md).
+Notes for people working on the code. For using the simulator with your own experience, see [PREPARING_EXPERIENCES.md](PREPARING_EXPERIENCES.md); for what is and is not supported, [SCOPE.md](SCOPE.md).
 
 ## Run checks
 

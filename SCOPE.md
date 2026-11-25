@@ -19,6 +19,10 @@ Tested, and listed in ASSUMPTIONS.md with its status:
 - Simulated players for experiences that expect people on the teams, with team sizes and maps read from your experience export
 - A **Script notes** panel that tells you what your script touched that the simulator does not really do
 
+## Template modes and other mods
+
+The **template modes** (Custom Conquest, Breakthrough and Rush) are the core: their calls are what the simulator is built and tested around, and they should work on every map their templates ship with. Other mods, such as the SDK's `unsupported` examples or mods written against an earlier API, are **best effort**: [UNSUPPORTED_MODS.md](UNSUPPORTED_MODS.md) says how to attempt them and what to expect.
+
 ## Best effort
 
 Accepted and ignored, and shown in Script notes so you can see them: sound, music, VFX, world icons, scoreboard, equipment, AI aim toggles, and similar presentation calls. If your script's logic depends on one of these, the simulation will not match the game there.

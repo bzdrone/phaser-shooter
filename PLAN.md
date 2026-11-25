@@ -90,6 +90,11 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Next work
 
+- **Per-experience settings** (built in part): the experience export is the source (`teamComposition`, `mutators`), not a separate file. An export that sets the team sizes fills the teams whether or not the experience has AI spawners, and the page address overrides it under the export's own names (`?teamComposition.1.humanCapacity=4`, `?mutators.MaxPlayerCount_PerTeam=8`). Besieged needs 4 on team 1 and 0 on team 2: see the minimal export in UNSUPPORTED_MODS.md. Not built: acting on `aiCapacity`/`aiType` (backfill AI), and showing notes on the page.
+- **Backfill AI**: understand it (what the game adds, from the export's `teamComposition` `aiCapacity`/`aiType` and the `AiSpawnType` mutator) and simulate it, which Besieged needs to start correctly.
+- **API coverage report**: read the SDK's `code/types/mod/index.d.ts` (found like the converter) and list every declared `mod` function as implemented, ignored or missing, ranked by use in real scripts; and check every call the three template modes make is implemented.
+- **Calls real scripts need next** (by use across the SDK's `unsupported` mods): `EnableInteractPoint` (4 of 6), `Kill` (3 of 6), `AddUIButton` (2 of 6), then `GetRoundTime`, `SetFriendlyFire`, `EnableAreaTrigger`, `IsInventorySlotActive`, `MoveObjectOverTime`.
+- **One-command run with `--watch`** (parked): re-prepare when the script or strings change.
 - Port gun game (weapon ladder and the `eventWeapon` kill parameter) onto the existing engine, then the remaining creator surface.
 - Compare the deathmatch against the real Arcade simulator (movement speed, shot range, bot behavior, kill pacing) before claiming parity; the sibling project's simulator tests are natural fixtures.
 - Decide on tile art, and add a Portal-spatial-to-tilemap path so converted maps run in the shooter.

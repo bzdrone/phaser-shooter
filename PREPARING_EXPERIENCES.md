@@ -38,7 +38,7 @@ Open `/simulator.html` at the address Vite prints. The tool says which files it 
 - **Naming the files yourself:** `node tools/prepare-portal.mjs <script.ts> <strings.json> --experience <export.json>`, or with a map file in place of an export: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json>`. Team sizes then default to 16 a side.
 - **Several maps:** if the export lists several maps in its rotation, the page shows a **Map** drop-down (`map=<n>` in the address picks the one to start with).
 - **Several experiences:** add `--name <name>`; the page then opens with `?experience=<name>` after its address (the default name is `experience`).
-- **No AI spawners:** an experience that does not spawn its own AI expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; add `players=<n>` to the page address to change it, up to 64).
+- **No AI spawners:** an experience that does not spawn its own AI expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; override it with `?teamComposition.1.humanCapacity=<n>&teamComposition.2.humanCapacity=<n>` or `?mutators.MaxPlayerCount_PerTeam=<n>` on the page address, up to 64). An export that sets the team sizes also fills the teams for an experience that has AI spawners; see [UNSUPPORTED_MODS.md](UNSUPPORTED_MODS.md) for a minimal export.
 
 ## The simulator page
 
@@ -78,6 +78,8 @@ node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-near
 The simulator runs TypeScript, so a block-built experience has to be converted first. [portal-rules](https://github.com/bzdrone/portal-rules) is a separate, unofficial community tool by the same author that does this: it turns an exported block experience into a TypeScript script and a strings file, in the browser at [bzdrone.github.io/portal-rules](https://bzdrone.github.io/portal-rules/) or with its command line. Its README explains the export steps, and warns that the conversion is not guaranteed complete, so review the script before relying on it. Then follow the steps above with the files it gives you: put them in one folder with your export. This project does not depend on it.
 
 ## What to expect
+
+The template modes should work. For an older mod, or one from the SDK's `unsupported` folder, see [UNSUPPORTED_MODS.md](UNSUPPORTED_MODS.md).
 
 The simulator is based mainly on behaviour inferred from the official template modes (Custom Conquest, Breakthrough and Rush), with guesses where those say nothing, so it will differ from the real game. Capture times, movement speeds, combat and AI choices are estimates; see [ASSUMPTIONS.md](ASSUMPTIONS.md) for each one and its status. There is no terrain, navigation, vehicles or audio. If something behaves differently from what you see in the real game, that is useful to know.
 
