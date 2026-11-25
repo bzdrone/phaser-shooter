@@ -91,3 +91,17 @@ test('soldiers on the same spot are pushed apart', async () => {
     assert.ok(gap >= 0.8 - 1e-9, `gap ${gap}`);
     sim.dispose();
 });
+
+test('reading the position of a missing object (such as the closest player of a team with nobody alive) does not throw', async () => {
+    const sim = await create();
+    const api = createWorldApi(sim.world, { ...sim, host: sim.host });
+    const nobody = api.ClosestPlayerTo({ x: 0, y: 0, z: 0 }, sim.world.team(2));
+    assert.equal(nobody, undefined);
+    assert.deepEqual(api.GetObjectPosition(nobody), { x: 0, y: 0, z: 0 });
+    assert.deepEqual(api.GetObjectRotation(nobody), { x: 0, y: 0, z: 0 });
+    assert.equal(sim.host.warnings.length, 2);
+    const s = soldier(sim, 1, 5);
+    assert.equal(api.GetObjectPosition(s), s.position);
+    assert.equal(sim.host.warnings.length, 2);
+    sim.dispose();
+});

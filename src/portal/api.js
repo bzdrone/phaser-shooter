@@ -54,8 +54,18 @@ export function createWorldApi(world, sim) {
         EventDeathTypeCompare: (a, b) => a === b,
 
         // positions
-        GetObjectPosition: object => object.position,
-        GetObjectRotation: object => object.rotation ?? vec(),
+        // An invalid object (for example `mod.ClosestPlayerTo` when that team has nobody alive) reads as the origin and is
+        // recorded in `host.warnings` instead of throwing. (Assumption: what the real game does is not known.)
+        GetObjectPosition: object => {
+            if (object?.position) return object.position;
+            sim.host?.warnings.push('mod.GetObjectPosition: no such object, using the origin');
+            return vec();
+        },
+        GetObjectRotation: object => {
+            if (object) return object.rotation ?? vec();
+            sim.host?.warnings.push('mod.GetObjectRotation: no such object, using no rotation');
+            return vec();
+        },
 
         // spatial objects
         GetCapturePoint: lookup('CapturePoint'),

@@ -17,6 +17,7 @@ export class PortalHost {
         this.modlib = createModlib(this.scheduler);
         this.events = {};
         this.errors = [];
+        this.warnings = []; // calls the simulator tolerated, such as reading the position of a missing object
         this.logs = []; // mod.SendErrorReport output
         this.unsupported = new Map(); // name -> { calls, example }
         this.objects = new Map(); // type -> objects that receive Ongoing<type> every tick

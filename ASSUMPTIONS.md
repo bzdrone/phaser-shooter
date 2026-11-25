@@ -1,0 +1,71 @@
+# Assumptions
+
+The Portal simulation is built from inferred and guessed behaviour, then corrected as differences from the real game are observed. This file records what is not yet known, so a guess is never mistaken for a fact. It covers the simulated Portal match (`src/portal/`). Arcade-derived behaviour is tracked in THIRD_PARTY_NOTICES.md and VALIDATION.md.
+
+## Status
+
+- **guess**: invented to make something run. No evidence either way.
+- **inferred**: read from how existing experiences and scripts use the API (not measured here). Likely right, not confirmed.
+- **limitation**: deliberately not simulated.
+- **observed**: seen in the real game. Say how, and name the test that locks it in.
+
+## How to use this file
+
+- When you add or change a guessed behaviour, add or update its row. Describe the behaviour; the current numbers live in the code.
+- When the real game differs, fix the code beside the row, change the status to **observed** with a short note on how it was seen, and add a test.
+- Keep rows short. Rationale and design discussion belong in PLAN.md.
+
+## Rules runtime
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| Ongoing rules fire when their condition becomes true, per object; event rules fire on every matching event | edge triggered vs not | `modlib.js` | inferred |
+| Ongoing rules tick once before `OnGameModeStarted` | scripts initialise variables in an Ongoing rule that `OnGameModeStarted` reads | `simulation.js` `start` | inferred |
+| A rule continues after `mod.Wait` on the simulated clock; a call to another subroutine is not awaited by its caller | virtual-time scheduler | `scheduler.js`, `host.js` | inferred |
+| A variable that was never set | reads as 0 | `core-api.js` | guess |
+| Reading the position or rotation of a missing object (for example `ClosestPlayerTo` for a team with nobody alive) | origin, recorded in `host.warnings` | `api.js` | guess |
+| `AllPlayers` | includes soldiers that are not deployed | `world.js`, `api.js` | guess |
+| Many `mod` calls (sound, music, scoreboard, vehicles, equipment, damage factors, `AIForceFire`) | accepted and ignored | `api.js` `ACCEPTED_AND_IGNORED` | limitation |
+
+## Objectives and deployment
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| Default capture time, neutralisation time and maximum capture multiplier | 10 s, 10 s, 1 (scripts normally set all three) | `capture.js` | guess |
+| Capture progress | one team alone on a point makes progress, a contested or empty point does not change, progress speeds up with numbers up to the multiplier, a partly neutralised point recovers for its owner | `capture.js` | guess |
+| Capture area | a polygon on the ground plane, height ignored | `capture.js`, `world.js` | guess |
+| Which HQ a team uses and where it spawns | the HQ whose ObjId equals the team id, at its first infantry spawn | `simulation.js` `spawnPosition` | inferred |
+| Where a soldier deploys | a random infantry spawn of a capture point its team owns, else the HQ | `simulation.js` `deployPosition` | guess |
+| Respawn delay | a few seconds (5 s) | `simulation.js` | guess |
+| AI spawned from a spawner with `AISetUnspawnOnDead` | leaves the game after the spawner's unspawn delay (3 s default); otherwise AI redeploy like players | `simulation.js` `cleanUpDead` | guess (the SDK's description is interpreted) |
+
+## Movement
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| `mod.MoveSpeed` speeds | walk 2.5, run 5, sprint 7 m/s; default run | `simulation.js` | guess |
+| The controlled soldier's speed | 6 m/s, between run and sprint | `simulation.js` | guess |
+| Pathing | straight lines, no terrain, no walls, no navigation | `simulation.js` `moveSoldier` | limitation |
+| Arrival | within 3 m of a move order succeeds; a defend order holds within its max distance (at least 3 m) | `simulation.js` | guess |
+| `AIBattlefieldBehavior` | walk to the nearest enabled capture point the team does not fully hold, else stand still | `simulation.js` `battlefieldTarget` | guess |
+| Soldiers' personal space | pushed apart below 0.8 m | `simulation.js` `separate` | guess |
+| Velocity and facing | velocity from movement; facing is the movement direction, or the enemy being shot | `simulation.js` | guess |
+
+## Combat (a stand-in, see PLAN.md)
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| Weapon | hitscan; 60 m range, 25 damage, 0.35 s between shots; 60% hit chance at point blank, falling to 30% of that at maximum range | `combat.js` `RIFLE` | guess |
+| Soldier health | 100 | `world.js` | guess |
+| AI engagement | stops and fights the nearest enemy within 45 m | `combat.js` | guess |
+| Line of sight, cover, recoil, projectile travel | not simulated | `combat.js` | limitation |
+| The controlled soldier's shot | auto-aims at the nearest enemy in range; with none, fires along its facing and hits only what is within 1 m of the line | `combat.js` | guess |
+| `AISetTarget`, vehicles, equipment | not simulated | `api.js` | limitation |
+
+## Presentation
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| Scale of the gameplay view | 4 px per metre; soldier sprites reused from the deathmatch | `world-view.js` | guess (a presentation choice) |
+| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in | `hud.js` | limitation |
+| Portal UI layout conventions | 1920×1080 reference, inward edge offsets, bitmap font, flat blur | `ui.js` | guess (see PLAN.md) |

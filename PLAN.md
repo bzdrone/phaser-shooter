@@ -93,7 +93,7 @@ Behaviour was taken from how the working Conquest, Breakthrough and Rush experie
 - **Ongoing rules tick once before `OnGameModeStarted`**: those experiences initialise the variables that `OnGameModeStarted` reads in an Ongoing rule.
 - Rules continue after `mod.Wait` on the simulated clock; a call to another subroutine is not awaited by its caller.
 
-Estimates, not measurements: default capture and neutralization time (10 s) and maximum capture multiplier (1); walk, run and sprint speeds for scripted soldiers (2.5, 5 and 7 m/s); a variable that was never set reads as 0; soldiers walk straight lines with no terrain collision, only a 0.8 m separation from each other; a `battlefield` AI order walks to the nearest objective the team does not fully hold (the real target choice is unknown); soldiers face their movement or the enemy they shoot, and report their velocity; `AllPlayers` includes soldiers that are not deployed. Keep these distinct from observed behaviour.
+Everything else the simulator assumes, with its status (guess, inferred, limitation or observed), is listed in ASSUMPTIONS.md. Keep guesses distinct from observed behaviour there.
 
 ## Combat in the Portal simulation: a stand-in
 

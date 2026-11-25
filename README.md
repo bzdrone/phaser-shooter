@@ -154,3 +154,11 @@ Supported functionality includes tilemaps (Arcade's data format and wall layer),
 Import `PhaserRenderer` from `src/phaser/renderer.js`. In a Phaser Scene's `create()`, construct it with `(this, arcade, palette)`, where `palette` is an array of 16 RGB integers. In `update(time, delta)`, call `arcade.step(delta)` followed by `renderer.render()`. Call `renderer.destroy()` on scene shutdown. For the pizza compatibility example, configure the host for a 160×120 logical viewport and pixel-art scaling. Do not use that size as the default for future shooter/Portal UI presentation; map the gameplay view and UI through separate coordinate spaces.
 
 The adapter uses the Scene's Graphics API without importing Phaser. It is covered by a Graphics test double and exercised in the browser example; see VALIDATION.md for browser checks. The core is a selective functionality port, not a full Arcade emulator or a drop-in PXT runtime.
+
+## Assumptions
+
+The Portal simulation runs on inferred and guessed behaviour that is refined as differences from the real game are observed. ASSUMPTIONS.md lists each guess and its status.
+
+## License
+
+MIT, copyright bzdrone: see LICENSE. Third-party code and notices (Microsoft MakeCode, Phaser, EventEmitter3) are listed in THIRD_PARTY_NOTICES.md and keep their own licenses.
