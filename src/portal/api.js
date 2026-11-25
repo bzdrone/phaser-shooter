@@ -12,11 +12,11 @@ export const ACCEPTED_AND_IGNORED = [
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
     'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
-    'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'AddUIImage', 'SetUIImageColor', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
+    'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
 /** `mod` functions whose first argument is the object they act on. */
-const ACT_ON_OBJECT = ['EnableHQ', 'EnableGameModeObjective', 'SetCapturePointCapturingTime', 'SetCapturePointNeutralizationTime',
+const ACT_ON_OBJECT = ['EnableHQ', 'EnableInteractPoint', 'EnableGameModeObjective', 'SetCapturePointCapturingTime', 'SetCapturePointNeutralizationTime',
     'SetMaxCaptureMultiplier', 'SetCapturePointOwner', 'SetMCOMFuseTime'];
 
 const isTeam = value => value?.type === 'Team';
@@ -117,6 +117,7 @@ export function createWorldApi(world, sim) {
         EnableGameModeObjective: (objective, enabled) => { objective.enabled = Boolean(enabled); },
         SetMCOMFuseTime: (mcom, seconds) => { mcom.fuseTime = seconds; },
         EnableHQ: (hq, enabled) => { hq.enabled = Boolean(enabled); },
+        EnableInteractPoint: (point, enabled) => { point.enabled = Boolean(enabled); },
 
         // game mode
         SetGameModeCriteria: criteria => { sim.criteria = criteria; },

@@ -110,6 +110,8 @@ async function restart() {
     if (!simulation.world.all('Spawner').length || settings.teamsFromExport) simulation.fillTeams(settings.humanCapacity);
     if (prepared.settings?.name) document.title = `${prepared.settings.name}: ${document.title.split(': ').pop()}`;
     hud = new ConquestHud(simulation);
+    // For debugging in the browser console: portalDebug.ui() prints the UI widget tree, portalDebug.simulation is the match.
+    window.portalDebug = { simulation, ui: () => simulation.ui.dump() };
     await simulation.start();
     worldView = new WorldView(simulation, { width: ZOOM_SIZES[zoomIndex][0], height: ZOOM_SIZES[zoomIndex][1] });
     mapView = new MapView(simulation);
@@ -126,7 +128,12 @@ class MapScene extends Phaser.Scene {
         this.mapRenderer = new SurfaceRenderer(this, mapView.surface);
         this.uiRenderer = new SurfaceRenderer(this, simulation.ui.surface);
         // The world view is a small Arcade-resolution surface scaled up by a whole factor to the 1920×1080 UI reference.
-        this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,M,Z,X');
+        this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,J,M,Z,X,E');
+        this.keys.E.on('down', () => simulation.interact());
+        // The script's UI buttons work with the pointer while the script has UI input mode on (mod.EnableUIInputMode).
+        this.input.on('pointermove', pointer => simulation.ui.pointerMove(pointer.x, pointer.y));
+        this.input.on('pointerdown', pointer => { if (pointer.leftButtonDown()) simulation.ui.pointerDown(pointer.x, pointer.y); });
+        this.input.on('pointerup', pointer => simulation.ui.pointerUp(pointer.x, pointer.y));
         this.input.keyboard.addCapture(['UP', 'DOWN', 'LEFT', 'RIGHT', 'SPACE']);
         for (const [key, action] of [['M', toggleOverview], ['Z', () => zoom(-1)], ['X', () => zoom(1)]]) {
             this.keys[key].on('down', action);
@@ -171,9 +178,11 @@ class MapScene extends Phaser.Scene {
     update(_time, delta) {
         if (this.simulation !== simulation) return;
         const k = this.keys;
-        simulation.input.x = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-        simulation.input.z = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
-        simulation.firing = k.SPACE.isDown || k.J.isDown;
+        // In UI input mode the keys and pointer drive the script's buttons, not the soldier.
+        const typing = simulation.ui.inputMode;
+        simulation.input.x = typing ? 0 : (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
+        simulation.input.z = typing ? 0 : (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+        simulation.firing = !typing && (k.SPACE.isDown || k.J.isDown);
         if (!stepping && !paused && !simulation.ended) {
             stepping = true;
             simulation.step((Math.min(delta, 100) / 1000) * SPEEDS[speedIndex])

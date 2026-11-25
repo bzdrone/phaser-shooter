@@ -13,6 +13,9 @@ export class ConquestHud {
         add('hud-blue', v(24, 24, 0), v(280, 44, 0), ui.UIAnchor.TopLeft, v(0.25, 0.63, 1));
         add('hud-red', v(24, 76, 0), v(280, 44, 0), ui.UIAnchor.TopLeft, v(1, 0.33, 0.28));
         add('hud-you', v(0, 24, 0), v(420, 44, 0), ui.UIAnchor.BottomCenter, v(1, 1, 1));
+        // Shown while the controlled soldier stands at an interact point (the key is E in the simulator page).
+        add('hud-interact', v(0, 90, 0), v(420, 44, 0), ui.UIAnchor.BottomCenter, v(1, 0.9, 0.5));
+        ui.SetUIWidgetVisible(simulation.ui.widgets.find(w => w.name === 'hud-interact'), false);
         this.last = new Map();
     }
 
@@ -27,6 +30,12 @@ export class ConquestHud {
     /** Refreshes the labels (only changed ones, so the UI is not redrawn needlessly). */
     update() {
         const { ui, host } = this.simulation;
+        const prompt = ui.widgets.find(w => w.name === 'hud-interact');
+        const near = !ui.inputMode && Boolean(this.simulation.nearbyInteractPoint(this.simulation.human));
+        if (prompt && prompt.visible !== near) {
+            ui.api.SetUIWidgetVisible(prompt, near);
+            if (near) ui.api.SetUITextLabel(prompt, host.api.Message('[E] Interact'));
+        }
         for (const [name, text] of Object.entries(this.text())) {
             if (this.last.get(name) === text) continue;
             this.last.set(name, text);

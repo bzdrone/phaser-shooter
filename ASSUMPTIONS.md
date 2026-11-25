@@ -78,6 +78,24 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to the experience's human capacity (read from the export's `teamComposition`, else its per-team maximum, else 16), go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
 | A call that acts on an object that does not exist (such as `EnableHQ` for a missing sector) | does nothing, recorded in `host.warnings` | `api.js` | inferred (the Rush template does it) |
 
+## Script UI (widgets, buttons, input mode, interact points)
+
+The widget model is in `ui.js` and the drawing in `ui-arcade.js`; none of this was checked against the game.
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| A widget made for a player or a team | drawn only for the controlled soldier (that player, or its team); its children follow; it cannot be clicked otherwise; the UI redraws when the soldier's team changes | `simulation.js`, `ui.js` | inferred (the SDK's "receiver" parameter) |
+| Button events sent by default | `ButtonUp` (the click) only; `ButtonDown`, `HoverIn`, `HoverOut`, `FocusIn` and `FocusOut` after `mod.EnableUIButtonEvent` | `ui.js` | guess (Besieged buys on any event it gets, so more than one default would double buy; the SDK's own mods enable focus events by hand) |
+| What takes a click | the topmost visible, enabled button under the pointer; images and text over a button let the click through | `ui.js` `hit` | guess (Besieged puts an image and text over each item button) |
+| Button colours | each state's colour and alpha multiply the button's own `bgColor` and `bgAlpha` (base, hover, pressed, disabled); a button with no fill draws nothing | `ui-arcade.js` | guess |
+| `mod.EnableUIInputMode` | frees the pointer for buttons and stops the soldier from moving or shooting while on; a receiver for another player does not change it | `ui.js`, `simulator-main.js` | guess |
+| Interact points | enabled until `mod.EnableInteractPoint(point, false)`; the controlled soldier reaches one from 3 m with the E key, which sends `OnPlayerInteract` unless UI input mode is on | `simulation.js` `interact` | guess |
+| Text size 0 | draws at size 24 | `ui-arcade.js` | guess |
+| Fills | `GradientLeft` is opaque at the left edge and clear at the right (and likewise for the other three); outlines are 4 px (thick) or 2 px (thin); `Blur` is a darkened translucent fill | `ui-arcade.js` | guess (the gradient direction is read from how Besieged lays out its panel) |
+| Images | `AddUIImage`, `AddUIWeaponImage` and `AddUIGadgetImage` draw an outlined box with the item name or a short label: the game's icons are not available | `ui-arcade.js` | limitation |
+| Text | the one 8 px bitmap font, scaled to the size: letters are blockier and wider than the game's font | `ui-arcade.js` | limitation |
+| Widget names | unique among the children of one parent (from the Rush template) | `ui.js` | inferred |
+
 ## Presentation
 
 | Behaviour | Current guess | Where | Status |

@@ -34,8 +34,13 @@ export class PortalSimulation {
         this.respawnDelay = 5; // seconds before a dead soldier redeploys (assumption: Portal's default is a few seconds)
         this.deployEnabled = true; // `mod.EnableAllPlayerDeploy`: whether players can deploy at all (AI are not affected)
 
-        this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true, lenient: true,
+        // The UI shows the controlled soldier's view: a widget made for a player or a team is drawn only when that is the controlled
+        // soldier or its team. (With nobody controlled, everything is drawn.)
+        this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), lenient: true,
+            receiver: target => !this.human || (target.type === 'Team' ? target === this.human.team : target === this.human),
+            viewer: () => (this.human ? `${this.human.id}:${this.human.team?.id}` : ''),
             warn: text => this.host.warnings.push(text) });
+        this.ui.onButtonEvent = (widget, event) => { if (this.human) this.fire('OnPlayerUIButtonEvent', this.human, widget, event); };
         this.capture = new CaptureSystem(this.world, (name, ...args) => this.fire(name, ...args));
         this.mcom = new MCOMSystem(this.world, (name, ...args) => this.fire(name, ...args));
         this.combat = new CombatSystem(this);
@@ -95,7 +100,31 @@ export class PortalSimulation {
         return this.world.addPlayer({ team, ai, name, position: this.spawnPosition(this.world.team(team)) });
     }
 
-    /** Whether a player may deploy now: `mod.EnablePlayerDeploy` for that player, else `mod.EnableAllPlayerDeploy`. AI are not held back. */
+    /**
+     * The enabled interact point nearest to a living player within reach, else undefined. (Assumptions: a point is enabled until
+     * the script turns it off with `mod.EnableInteractPoint`, and a player reaches it from 3 metres.)
+     */
+    nearbyInteractPoint(player, reach = 3) {
+        if (!player?.alive) return undefined;
+        let best, bestDistance = reach;
+        for (const point of this.world.all('InteractPoint')) {
+            if (point.enabled === false || !point.position) continue;
+            const d = Math.hypot(point.position.x - player.position.x, point.position.z - player.position.z);
+            if (d <= bestDistance) { best = point; bestDistance = d; }
+        }
+        return best;
+    }
+
+    /** The controlled soldier presses the interact key: `OnPlayerInteract` for the point it stands at. Returns whether there was one. */
+    interact() {
+        if (this.ui.inputMode) return false;
+        const point = this.nearbyInteractPoint(this.human);
+        if (!point) return false;
+        this.fire('OnPlayerInteract', this.human, point);
+        return true;
+    }
+
+    /** Whether a player may deploy now:`mod.EnablePlayerDeploy` for that player, else `mod.EnableAllPlayerDeploy`. AI are not held back. */
     canDeploy(player) { return player.ai || (player.deployAllowed ?? this.deployEnabled); }
 
     /** Seconds before a dead or undeployed player redeploys: `mod.SetRedeployTime` for that player, else the default. */
