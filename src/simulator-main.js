@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
-import { DEFAULT_SETTINGS } from './portal/experience.js';
+import { DEFAULT_SETTINGS, overrideSettings } from './portal/experience.js';
 import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
@@ -101,11 +101,13 @@ async function restart() {
     simulation.load(prepared.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
     // An experience with no AI spawners expects people to fill the teams: add simulated players that play the objectives.
-    if (!simulation.world.all('Spawner').length) {
-        const asked = Number(new URLSearchParams(location.search).get('players'));
-        // Team sizes come from the experience export when one was given to prepare-portal, else the defaults; ?players=<n> wins.
-        simulation.fillTeams(Number.isInteger(asked) && asked > 0 && asked <= 64 ? asked : (prepared.settings ?? DEFAULT_SETTINGS).humanCapacity);
-    }
+    // So does one whose export sets the team sizes (teamComposition), whatever its AI spawners do.
+    // The page address can override the export's settings under the export's own names, such as
+    // ?teamComposition.1.humanCapacity=4&teamComposition.2.humanCapacity=0 or ?mutators.MaxPlayerCount_PerTeam=8
+    // (see overrideSettings). Overridden teams fill whether or not the experience has AI spawners; the simulated players
+    // stand in for people (and for backfill AI), so the human takes a slot and the rest are filled.
+    const settings = overrideSettings(prepared.settings ?? DEFAULT_SETTINGS, new URLSearchParams(location.search));
+    if (!simulation.world.all('Spawner').length || settings.teamsFromExport) simulation.fillTeams(settings.humanCapacity);
     if (prepared.settings?.name) document.title = `${prepared.settings.name}: ${document.title.split(': ').pop()}`;
     hud = new ConquestHud(simulation);
     await simulation.start();
@@ -311,7 +313,7 @@ try {
     installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {
-    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first: put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see BRING_YOUR_OWN_EXPERIENCE.md).`;
+    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first: put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see PREPARING_EXPERIENCES.md).`;
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     $('debug').hidden = true;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, readExperienceMap, readExperienceMaps, readExperienceSettings } from '../src/portal/experience.js';
+import { DEFAULT_SETTINGS, overrideSettings, readExperienceMap, readExperienceMaps, readExperienceSettings } from '../src/portal/experience.js';
 import { preparePortal } from '../tools/prepare-portal.mjs';
 import { PortalSimulation } from '../src/portal/simulation.js';
 
@@ -10,7 +10,7 @@ test('team sizes, the name and the map are read from the export (pairs as export
         teamComposition: [[1, { humanCapacity: 12, aiCapacity: 0, aiType: 0 }], [2, { humanCapacity: 20 }]],
         mutators: { MaxPlayerCount_PerTeam: 16 },
     };
-    assert.deepEqual(readExperienceSettings(exported), { name: 'My Rush', mapId: 'MP_Example-ModBuilderCustom0', humanCapacity: { 1: 12, 2: 20 } });
+    assert.deepEqual(readExperienceSettings(exported), { name: 'My Rush', mapId: 'MP_Example-ModBuilderCustom0', humanCapacity: { 1: 12, 2: 20 }, teamsFromExport: true });
     assert.deepEqual(readExperienceSettings({ teamComposition: { 1: { humanCapacity: 8 }, 2: { humanCapacity: 9 } } }).humanCapacity, { 1: 8, 2: 9 });
 });
 
@@ -72,4 +72,14 @@ test('a map is named by its file when the rotation names it, so maps that share 
     const maps = readExperienceMaps({ mapRotation: [entry('MP_Capstone-ModBuilderCustom0', 'MP_Capstone_Conquest.spatial.json'),
         entry('MP_Capstone-ModBuilderCustom0', 'MP_Capstone_Conquest_Winter_Version.spatial.json')] });
     assert.deepEqual(maps.map(m => m.id), ['MP_Capstone_Conquest', 'MP_Capstone_Conquest_Winter_Version']);
+});
+
+test('the page address overrides settings under the export names', () => {
+    const base = readExperienceSettings({ teamComposition: [[1, { humanCapacity: 12 }], [2, { humanCapacity: 20 }]] });
+    const some = overrideSettings(base, new URLSearchParams('teamComposition.1.humanCapacity=4&teamComposition.2.humanCapacity=0'));
+    assert.deepEqual(some.humanCapacity, { 1: 4, 2: 0 });
+    assert.deepEqual(overrideSettings(DEFAULT_SETTINGS, new URLSearchParams('mutators.MaxPlayerCount_PerTeam=8')).humanCapacity, { 1: 8, 2: 8 });
+    assert.equal(overrideSettings(DEFAULT_SETTINGS, new URLSearchParams('mutators.MaxPlayerCount_PerTeam=8')).teamsFromExport, true);
+    const none = overrideSettings(DEFAULT_SETTINGS, new URLSearchParams('teamComposition.1.humanCapacity=x&teamComposition.2.humanCapacity='));
+    assert.deepEqual(none, { ...DEFAULT_SETTINGS, humanCapacity: { ...DEFAULT_SETTINGS.humanCapacity } });
 });

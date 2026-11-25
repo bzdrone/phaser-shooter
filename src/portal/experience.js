@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     name: '',
     mapId: '',
     humanCapacity: Object.freeze({ 1: 16, 2: 16 }), // players per team (assumption: a mid-sized match)
+    teamsFromExport: false, // true when the export itself set the team sizes (then the simulator fills the teams)
 });
 
 const MAX_PLAYERS_PER_TEAM = 64;
@@ -27,10 +28,10 @@ function compositionOf(raw) {
 
 /**
  * @param {unknown} experience the parsed export (any object; anything unusable is ignored)
- * @returns {{name: string, mapId: string, humanCapacity: {1: number, 2: number}}}
+ * @returns {{name: string, mapId: string, humanCapacity: {1: number, 2: number}, teamsFromExport: boolean}}
  */
 export function readExperienceSettings(experience) {
-    const settings = { name: DEFAULT_SETTINGS.name, mapId: DEFAULT_SETTINGS.mapId, humanCapacity: { ...DEFAULT_SETTINGS.humanCapacity } };
+    const settings = { name: DEFAULT_SETTINGS.name, mapId: DEFAULT_SETTINGS.mapId, humanCapacity: { ...DEFAULT_SETTINGS.humanCapacity }, teamsFromExport: false };
     if (!experience || typeof experience !== 'object') return settings;
     if (typeof experience.name === 'string') settings.name = experience.name;
     const map = Array.isArray(experience.mapRotation) ? experience.mapRotation[0] : undefined;
@@ -39,9 +40,26 @@ export function readExperienceSettings(experience) {
     const fallback = whole(experience.mutators?.MaxPlayerCount_PerTeam);
     for (const team of [1, 2]) {
         const capacity = whole(composition.get(team)?.humanCapacity) ?? fallback;
-        if (capacity !== undefined) settings.humanCapacity[team] = capacity;
+        if (capacity !== undefined) { settings.humanCapacity[team] = capacity; settings.teamsFromExport = true; }
     }
     return settings;
+}
+
+/**
+ * Settings with any the page address overrides, under the export's own names: `teamComposition.<team>.humanCapacity`
+ * (team 1 or 2) and `mutators.MaxPlayerCount_PerTeam` (the teams with no `teamComposition` value). Unusable values are ignored.
+ * @param {ReturnType<typeof readExperienceSettings>} settings
+ * @param {URLSearchParams} params
+ */
+export function overrideSettings(settings, params) {
+    const result = { ...settings, humanCapacity: { ...settings.humanCapacity } };
+    const read = name => (params.has(name) && params.get(name).trim() !== '' ? whole(Number(params.get(name))) : undefined);
+    const perTeam = read('mutators.MaxPlayerCount_PerTeam');
+    for (const team of [1, 2]) {
+        const capacity = read(`teamComposition.${team}.humanCapacity`) ?? perTeam;
+        if (capacity !== undefined) { result.humanCapacity[team] = capacity; result.teamsFromExport = true; }
+    }
+    return result;
 }
 
 /** Decodes one attachment's base64 payload as a spatial map; null when it is not one. */
