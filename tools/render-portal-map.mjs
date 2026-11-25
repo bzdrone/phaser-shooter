@@ -3,7 +3,7 @@
 // map, with the Portal UI composited over it. Useful where no browser is available.
 // Usage: node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-nearest-fight] [--experience=<name>]
 //   --follow-nearest-fight  move the controlled soldier to the nearest enemy first, so the snapshot shows combat
-//   Prepare first: node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map
+//   Prepare first: node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json>
 // Executes the prepared script's JavaScript: only use scripts you trust.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -73,7 +73,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const named = process.argv.find(arg => arg.startsWith('--experience='))?.slice(13) ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(named)) throw new Error('The experience name must be lowercase letters, digits and hyphens');
     const module = await import(new URL(`../local/portal-preview/${named}.js`, import.meta.url));
-    if (!module.map) throw new Error('The prepared module has no map; prepare it with --map');
+    if (!module.map) throw new Error('The prepared module has no map; prepare it with tools/prepare-portal.mjs');
     const simulation = new PortalSimulation({ strings: module.strings, spatial: module.map });
     simulation.host.captureRejections();
     simulation.load(module.createEvents);

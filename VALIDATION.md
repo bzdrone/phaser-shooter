@@ -55,23 +55,11 @@ PUPPETEER_MODULE=<path-to-existing-puppeteer> ARCADE_BROWSER=<chrome-executable>
 
 It starts its own loopback Vite server and checks the 1920×1080 canvas, the 160×120 view, uploaded world and UI textures, arrow/WASD movement, fire input, R restart with one canvas, camera scrolling on the compound, the ended-match status, and browser errors. Screenshots go to ignored `local/shooter-browser/`. The headless run passed, and `play.png` and `result.png` were inspected. Combat outcomes under human play, cross-browser behavior and visual match to the original tile art are not established.
 
-## Portal UI and mod preview
+## Portal UI
 
 `npm test` checks Arcade rectangle clipping, transparent blits, shared indexed/RGBA font pixels, source-over alpha compositing, all nine parent-relative anchors, inward edge offsets, independent text alignment, inherited visibility, recursive deletion, parent-cycle rejection, text clipping, depth, dirty-surface rendering, and reference-coordinate conversion through letterboxing. A renderer test checks pixel upload and resource disposal without Phaser drawing/text APIs.
 
-The mod-harness tests compile a synthetic TypeScript namespace/event fixture with Node's transformer and run its real exported events, checking score changes, win, message substitution, target filtering, expiry, isolation, and unsupported APIs. A separate local integration check runs the prepared **converted deathmatch** mod through bot filling, repeated respawns, score-panel updates, and a ten-kill win. It is explicitly skipped when `local/portal-preview/mod.js` is absent. Prepare the current converted deathmatch before running it; this test expects its `arcade-score` widget and first-to-ten rules, not arbitrary mods.
-
-Arena tests reconstruct converter wall/cover tiles and team spawns, reject unsupported spatial input, check transparent world rendering independently of the UI viewport, and exercise Arcade controller movement, wall/cover/boundary blocking, pause, and redeployment. The simple collision adapter can stop within one two-pixel substep of a tile edge; it is not full Arcade collision parity.
-
-For a real-browser check, first prepare the deathmatch script **and compound spatial file** as described in README.md, then use an already installed Puppeteer module (no dependency is installed by the check):
-
-```sh
-PUPPETEER_MODULE=<path-to-existing-puppeteer> ARCADE_BROWSER=<chrome-executable> node tools/check-portal-browser.mjs
-```
-
-The checker creates and closes its own loopback Vite server and browser. It uses an ignored profile and writes screenshots under `local/portal-preview/browser/`. It checks real Phaser canvas dimensions, the actual 25×19 compound (136 wall and 12 cover tiles, four soldier markers), uploaded world/UI texture pixels, keyboard exploration, the actual mod's initial panel and subsequent score, injected eliminations, ten-kill win, one persistent score panel, restart, desktop/narrow layouts, and browser errors. Inspect `desktop.png`, `win.png`, and `narrow.png`; state assertions alone cannot prove pixels were displayed. The prepared deathmatch has been exercised in headless Chrome, and the desktop panel was visually inspected. This does not establish Portal visual or gameplay parity.
-
-Manual check: open `/portal.html`, verify the larger compound and all six team spawn markers, explore with WASD/arrows, and confirm walls and cover block movement. Wait for four players, pause, inject kills for both teams, advance through respawns, and restart repeatedly. Confirm one canvas, no stale score/actors, a high-contrast readable panel, and no console errors. The actual compound layout and desktop screenshot have been checked; natural play, combat, navigation, in-game button interaction, blur, wrapping, full notification slots, and exact Portal fonts/scaling are not implemented. Keep the pizza compatibility checks at 160×120. Future fixtures should exercise the SDK sample-derived lobby and timer at the separate 1920×1080 UI baseline.
+`tests/prepare-portal.test.js` checks the preparation of a TypeScript script (types and namespaces stripped, the modlib-only import rule, the module's exports) and runs its real exported events in the simulator, checking score changes, a win and message substitution.
 
 Also run `npm run build` and `npm run preview` before release; confirm `dist/licenses/` contains the Microsoft, Phaser, and EventEmitter3 notices. The current unoptimized Phaser bundle exceeds Vite's chunk-size warning threshold.
 

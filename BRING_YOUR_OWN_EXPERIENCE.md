@@ -35,7 +35,7 @@ npm run dev
 
 Open `/simulator.html` at the address Vite prints. The tool says which files it picked, and tells you plainly if something is missing or ambiguous (no script, several exports, no map). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your files untouched. Your script and strings stay ordinary files you edit and debug: run the command again after each change (the export is read each time), then reload the page.
 
-- **Naming the files yourself:** `node tools/prepare-portal.mjs <script.ts> <strings.json> --experience <export.json>`, or with a map file in place of an export: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map`. Team sizes then default to 16 a side.
+- **Naming the files yourself:** `node tools/prepare-portal.mjs <script.ts> <strings.json> --experience <export.json>`, or with a map file in place of an export: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json>`. Team sizes then default to 16 a side.
 - **Several maps:** if the export lists several maps in its rotation, the page shows a **Map** drop-down (`map=<n>` in the address picks the one to start with).
 - **Several experiences:** add `--name <name>`; the page then opens with `?experience=<name>` after its address (the default name is `experience`).
 - **No AI spawners:** an experience that does not spawn its own AI expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; add `players=<n>` to the page address to change it, up to 64).

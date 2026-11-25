@@ -288,7 +288,7 @@ try {
     const url = `/__portal-preview/${requested}.js`;
     try { prepared = await import(/* @vite-ignore */ url); }
     catch { throw new Error(`there is no prepared experience named "${requested}" (looked for local/portal-preview/${requested}.js)`); }
-    if (!prepared.map) throw new Error('the prepared module has no map; prepare it with --map');
+    if (!prepared.map) throw new Error('the prepared module has no map; prepare it with tools/prepare-portal.mjs');
     installMapChoice();
     await restart();
     game = new Phaser.Game({ type: Phaser.AUTO, parent: 'game', width: 1920, height: 1080,
