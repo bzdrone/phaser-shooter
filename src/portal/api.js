@@ -11,7 +11,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetScoreboardType', 'SetScoreboardHeader', 'SetScoreboardColumnNames', 'SetScoreboardColumnWidths', 'SetScoreboardPlayerValues',
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
-    'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
+    'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
     'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'AddUIImage', 'SetUIImageColor', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
@@ -34,7 +34,11 @@ export function createWorldApi(world, sim) {
         AllPlayers: () => world.players.slice(),
         IsPlayerValid: player => Boolean(player) && world.players.includes(player),
         IsFaction: (team, faction) => team.faction === faction,
-        SetTeam: (player, team) => { player.team = team; },
+        // A value that is not a team is ignored, as the game would not move a player to a team that does not exist.
+        SetTeam: (player, team) => {
+            if (team?.type === 'Team') player.team = team;
+            else sim.host?.warnings.push('mod.SetTeam: not a team, ignored');
+        },
         IsSoldierClass: (player, soldierClass) => player.soldierClass === soldierClass,
         GetSoldierState: (player, state) => {
             if (state === 'IsAlive') return player.alive;
@@ -57,6 +61,14 @@ export function createWorldApi(world, sim) {
         // The most health the soldier can have; health above it is cut back. (Assumption: the current health is not raised.)
         SetPlayerMaxHealth: (player, value) => { player.maxHealth = value; player.health = Math.min(player.health, value); },
         UndeployPlayer: player => sim.undeploy(player),
+        // Deploying. (Assumption: a player deploys on its own once it is allowed to, after the redeploy time.)
+        DeployPlayer: player => sim.deployNow(player),
+        EnablePlayerDeploy: (player, allowed) => { player.deployAllowed = Boolean(allowed); },
+        EnableAllPlayerDeploy: enabled => {
+            sim.deployEnabled = Boolean(enabled);
+            for (const player of world.players) player.deployAllowed = undefined; // applies to everyone, replacing per-player settings
+        },
+        SetRedeployTime: (player, seconds) => { player.redeployTime = Math.max(0, Math.min(60, Number(seconds) || 0)); },
         DealDamage: (player, amount, giver) => sim.damage(player, amount, giver),
         EventDeathTypeCompare: (a, b) => a === b,
 

@@ -22,6 +22,8 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Ongoing rules fire when their condition becomes true, per object; event rules fire on every matching event | edge triggered vs not | `modlib.js` | inferred |
 | Ongoing rules tick once before `OnGameModeStarted` | scripts initialise variables in an Ongoing rule that `OnGameModeStarted` reads | `simulation.js` `start` | inferred |
 | An event handler that waits (`await mod.Wait(...)`) | the match carries on without it: `start` and deploys return once the handler's first stretch has run, and the wait finishes as simulated time passes | `simulation.js` `dispatch` | inferred (hand-written scripts do this routinely) |
+| `mod.Wait(0)` (or any wait shorter than a frame) | waits one frame, about 1/30 s, so a loop on `Wait(0)` lets time move | `scheduler.js` | inferred (a script that loops on `Wait(0)` would otherwise hang the simulator) |
+| Teams | any id from 0 to 31 exists once asked for; `mod.SetTeam` with something that is not a team is ignored and recorded | `world.js`, `api.js` | guess |
 | A rule continues after `mod.Wait` on the simulated clock; a call to another subroutine is not awaited by its caller | virtual-time scheduler | `scheduler.js`, `host.js` | inferred |
 | A variable that was never set | reads as 0 | `core-api.js` | guess |
 | Reading the position or rotation of a missing object (for example `ClosestPlayerTo` for a team with nobody alive) | origin, recorded in `host.warnings` | `api.js` | guess |
@@ -42,6 +44,10 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Which HQ a team starts at | the team's first enabled HQ, the team read from a `TEAM_<n>` name, else the ObjId (1 or 2, or 3xx and 4xx) | `simulation.js` `hqTeam` | inferred (from the template maps) |
 | Where a soldier deploys | a random infantry spawn of a capture point its team owns, else the HQ | `simulation.js` `deployPosition` | guess |
 | Respawn delay | a few seconds (5 s) | `simulation.js` | guess |
+| `mod.EnableAllPlayerDeploy(false)` | players (not AI) do not deploy at the start of the match and do not redeploy until it is switched back on or the script calls `mod.DeployPlayer`; switching it on or off replaces any per-player setting | `simulation.js` `canDeploy`, `api.js` | inferred (from the SDK's description of the function) |
+| `mod.EnablePlayerDeploy(player, allowed)` | holds back or allows one player; `mod.DeployPlayer` deploys a waiting player whatever the settings and does nothing to a living one | `simulation.js`, `api.js` | inferred (SDK description) |
+| `mod.SetRedeployTime(player, seconds)` | overrides that player's redeploy delay, between 0 and 60 s | `simulation.js` `redeployDelay` | inferred (SDK description) |
+| `mod.UndeployPlayer` on a human | goes back to the deploy screen and deploys again after the redeploy time, if deploying is allowed | `simulation.js` `undeploy` | guess |
 | `mod.UndeployPlayer` on an AI soldier | it leaves the game, and the script's own top-up spawns a replacement (a human returns to the deploy screen) | `simulation.js` `undeploy` | inferred (from the Breakthrough template, which undeploys misplaced AI and counts `AllPlayers`) |
 | AI spawned from a spawner with `AISetUnspawnOnDead` | leaves the game after the spawner's unspawn delay (3 s default); otherwise AI redeploy like players | `simulation.js` `cleanUpDead` | guess (the SDK's description is interpreted) |
 

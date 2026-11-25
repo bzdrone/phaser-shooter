@@ -4,6 +4,12 @@
 // Lets promise continuations of a resumed rule run before the clock moves on.
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 
+/**
+ * The shortest wait: one frame. A rule that loops on `mod.Wait(0)` would otherwise never let the simulated clock move.
+ * (Assumption: the game resumes a zero-second wait on the next frame, at about 30 a second.)
+ */
+export const MIN_WAIT_SECONDS = 1 / 30;
+
 export class Scheduler {
     constructor() {
         this.now = 0; // seconds
@@ -16,7 +22,7 @@ export class Scheduler {
     wait(seconds) {
         return new Promise(resolve => {
             if (this.disposed) return;
-            this.timers.push({ at: this.now + Math.max(0, Number(seconds) || 0), order: this.sequence++, resolve });
+            this.timers.push({ at: this.now + Math.max(MIN_WAIT_SECONDS, Number(seconds) || 0), order: this.sequence++, resolve });
         });
     }
 

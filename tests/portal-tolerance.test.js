@@ -72,3 +72,30 @@ test("a script can set the soldier maximum health, which cuts health back; score
     assert.equal(sim.host.ignored.get('SetScoreboardSorting'), 1);
     sim.dispose();
 });
+
+test('a rule that loops on Wait(0) lets simulated time move, one frame at a time', async () => {
+    const { sim } = await create();
+    let loops = 0;
+    const looping = (async () => { for (;;) { await sim.host.mod.Wait(0); loops++; } })();
+    looping.catch(() => {});
+    await sim.step(1);
+    assert.ok(loops >= 25 && loops <= 35, 'about 30 frames in a simulated second, got ' + loops);
+    sim.dispose();
+});
+
+test('an experience can use more than two teams; a player is only moved to a team that exists', async () => {
+    const { sim } = await create();
+    const mod = sim.host.mod;
+    const fourth = mod.GetTeam(4);
+    assert.equal(fourth.id, 4);
+    assert.equal(mod.GetTeam(4), fourth, 'the same team each time');
+    const soldier = sim.addSoldier({ team: 1 });
+    mod.SetTeam(soldier, fourth);
+    assert.equal(soldier.team, fourth);
+    mod.SetTeam(soldier, undefined);
+    mod.SetTeam(soldier, mod.GetTeam(500));
+    assert.equal(soldier.team, fourth, 'something that is not a team is ignored');
+    assert.equal(sim.host.warnings.filter(w => /not a team/.test(w)).length, 2);
+    await sim.step(1); // combat and capture cope with a soldier on a team of its own
+    sim.dispose();
+});

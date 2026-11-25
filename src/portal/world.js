@@ -37,7 +37,12 @@ export class World {
         this.nextPlayerId = 0;
     }
 
-    team(id) { return this.teams[id]; }
+    /** The team with this id. Experiences can use more teams than two, so a team is created the first time it is asked for. */
+    team(id) {
+        if (!Number.isInteger(id) || id < 0 || id > 31) return undefined;
+        while (this.teams.length <= id) this.teams.push({ type: 'Team', id: this.teams.length, faction: undefined });
+        return this.teams[id];
+    }
 
     /** Adds the objects of a spatial file. Links (`linked` property names) are resolved to objects. */
     loadSpatial(spatial) {
@@ -70,7 +75,7 @@ export class World {
     spatialObject(objId) { return this.spatial.find(object => object.id === objId && object.id >= 0); }
 
     addPlayer({ team, ai = false, name = ai ? 'Bot' : 'Player', position = vec() } = {}) {
-        const player = { type: 'Player', id: this.nextPlayerId++, name, ai, team: this.teams[team] ?? team, alive: false,
+        const player = { type: 'Player', id: this.nextPlayerId++, name, ai, team: this.team(team) ?? team, alive: false,
             health: 100, maxHealth: 100, position, rotation: vec(), inVehicle: false, equipment: new Map() };
         this.players.push(player);
         return player;

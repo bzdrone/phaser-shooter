@@ -32,6 +32,7 @@ export class PortalSimulation {
         this.input = { x: 0, z: 0 }; // desired direction, each component -1..1
         this.firing = false; // the controlled soldier shoots the nearest enemy in range while true
         this.respawnDelay = 5; // seconds before a dead soldier redeploys (assumption: Portal's default is a few seconds)
+        this.deployEnabled = true; // `mod.EnableAllPlayerDeploy`: whether players can deploy at all (AI are not affected)
 
         this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true, lenient: true,
             warn: text => this.host.warnings.push(text) });
@@ -94,6 +95,20 @@ export class PortalSimulation {
         return this.world.addPlayer({ team, ai, name, position: this.spawnPosition(this.world.team(team)) });
     }
 
+    /** Whether a player may deploy now: `mod.EnablePlayerDeploy` for that player, else `mod.EnableAllPlayerDeploy`. AI are not held back. */
+    canDeploy(player) { return player.ai || (player.deployAllowed ?? this.deployEnabled); }
+
+    /** Seconds before a dead or undeployed player redeploys: `mod.SetRedeployTime` for that player, else the default. */
+    redeployDelay(player) { return player.redeployTime ?? this.respawnDelay; }
+
+    /** `mod.DeployPlayer`: deploys a player that is waiting, whether or not deploying is enabled. */
+    deployNow(player) {
+        if (player.alive) return;
+        player.diedAt = undefined;
+        player.undeployed = false;
+        this.deploy(player);
+    }
+
     async deploy(player) {
         player.alive = true;
         player.health = player.maxHealth;
@@ -113,7 +128,7 @@ export class PortalSimulation {
         for (const player of this.world.players) await this.dispatch('OnPlayerJoinGame', player);
         await this.dispatch('OnGameModeStarted');
         await this.spawnRequestedBots();
-        for (const player of this.world.players.filter(p => !p.alive)) await this.deploy(player);
+        for (const player of this.world.players.filter(p => !p.alive && this.canDeploy(p))) await this.deploy(player);
     }
 
     // actions used by the mod API
@@ -131,6 +146,9 @@ export class PortalSimulation {
             this.fire('OnPlayerUndeploy', player).then(() => this.fire('OnPlayerLeaveGame', player.id));
             return;
         }
+        // Back to the deploy screen: the player deploys again after the redeploy time, if deploying is allowed.
+        player.diedAt = this.time;
+        player.undeployed = true;
         this.fire('OnPlayerUndeploy', player);
     }
     damage(player, amount, giver = player) {
@@ -160,9 +178,11 @@ export class PortalSimulation {
                 this.world.removePlayer(player);
                 await this.dispatch('OnPlayerUndeploy', player);
                 await this.dispatch('OnPlayerLeaveGame', player.id);
-            } else if (waited >= this.respawnDelay) {
+            } else if (waited >= this.redeployDelay(player) && this.canDeploy(player)) {
+                const undeployed = player.undeployed; // already announced when it was undeployed
                 player.diedAt = undefined;
-                await this.dispatch('OnPlayerUndeploy', player);
+                player.undeployed = false;
+                if (!undeployed) await this.dispatch('OnPlayerUndeploy', player);
                 await this.deploy(player);
             }
         }
