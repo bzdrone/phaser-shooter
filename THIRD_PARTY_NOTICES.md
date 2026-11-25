@@ -46,6 +46,10 @@ The Portal widget API adapter and event harness are local implementations writte
 
 `src/examples/chase-the-pizza.js` ports the final tutorial's sprite art, default controller movement, overlap scoring, inclusive random positioning, and three-second countdown reset. The browser adds stay-in-screen behavior, WASD, and restart controls. It does not import the tutorial's optional external extension, screenshots, or other documentation assets. `src/main.js` uses the default Arcade palette.
 
+## The Portal SDK
+
+No Portal SDK code, scenes, maps or tools are included in this repository. `tools/sdk-convert.mjs` runs the scene converter from the creator's own SDK installation, found through `--sdk`, `PORTAL_SDK`, or by looking for a `PortalSDK*` folder at a drive root, in the home folder and in Documents (Windows only), using the SDK's bundled Python; the result is read as data. The SDK's license terms apply to that use and are the creator's to review.
+
 ## Browser dependencies
 
 - Phaser: https://github.com/phaserjs/phaser — installed through npm; MIT notice in `public/licenses/phaser-MIT.txt`.

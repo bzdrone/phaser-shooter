@@ -15,7 +15,7 @@ Tested, and listed in ASSUMPTIONS.md with its status:
 - Events, `Ongoing` rules, handlers that wait, variables, arrays, math, messages, `modlib` helpers
 - UI text and containers, with parent-relative layout, anchors, depth, visibility and alpha
 - Teams, soldiers, AI spawners and scripted AI orders, deploy, death, kills and scoring, ending a match
-- Capture points, MCOMs, sectors and HQs, read from your map
+- Capture points, MCOMs, sectors and HQs, read from your map (from your experience export, a map file, or Godot scenes converted with your own Portal SDK)
 - Simulated players for experiences that expect people on the teams, with team sizes and maps read from your experience export
 - A **Script notes** panel that tells you what your script touched that the simulator does not really do
 
@@ -39,6 +39,7 @@ The current candidates, from the SDK's own examples: UI buttons, object movement
 - Balance, weapon feel and exact combat numbers (combat is a simple stand-in)
 - Exact visual parity with Portal's UI (fonts, blur and scaling are approximations)
 - Running blocks natively (use portal-rules to convert them first)
+- Platforms other than Windows for converting Godot scenes (the rest runs wherever Node does)
 - Any claim of compatibility beyond what is tested
 
 ## The shooter and the pizza demo

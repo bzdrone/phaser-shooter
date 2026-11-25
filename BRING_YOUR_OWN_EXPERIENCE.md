@@ -14,7 +14,13 @@ Keep your experience in one folder, as you already do. It needs three files:
 | Your strings, `<name>.strings.json` | The strings file that goes with it. |
 | Your experience export, any name `.json` | The export of your experience: the JSON that holds its rules, its attached maps and its settings. The simulator reads the maps, the team sizes and the experience name from it, and nothing else. |
 
-Other files in the folder (`tsconfig.json`, scene files and so on) are ignored. The files are found by name and, for the export, by what is inside it, so the export can be called anything. If you have no export, a map file (`<map>.spatial.json`) in the folder works in its place.
+Other files in the folder (`tsconfig.json` and so on) are ignored. The files are found by name and, for the export, by what is inside it, so the export can be called anything.
+
+The maps come from the first of these that the folder has:
+
+1. your **experience export**;
+2. a **map file**, `<map>.spatial.json`;
+3. your **Godot scene files** (`.tscn`), converted with your own Portal SDK (Windows only for now). The tool looks for a folder whose name starts with `PortalSDK` (anything may follow, such as `PortalSDK-2.1.2.0`, in any capitalisation) at the root of a drive, in your home folder and in `Documents`; if it finds several it uses the latest version in the name and says so. Set `PORTAL_SDK` to the SDK folder, or pass `--sdk <folder>`, to choose one yourself. It runs the converter that comes with the SDK, using the SDK's own Python, once per scene; nothing from the SDK is copied into this project. A folder with several scenes gets the Map drop-down.
 
 Which map objects you need depends on your script: HQs with infantry spawns, capture points with capture areas, MCOMs, sectors and a combat area for the floor are the ones the simulator uses. Objects it does not know are loaded but do nothing.
 

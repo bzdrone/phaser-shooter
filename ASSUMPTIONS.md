@@ -62,6 +62,7 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
 | Weapon | hitscan; 60 m range, 25 damage, 0.35 s between shots; 60% hit chance at point blank, falling to 30% of that at maximum range | `combat.js` `RIFLE` | guess |
+| Maps from Godot scenes | converted by the creator's own Portal SDK (`code/gdconverter`), so they are what the SDK produces; this project reads the result and ships none of that code. Windows only; the SDK is looked for as a folder named PortalSDK… at a drive root, in the home folder or in Documents, or via `--sdk` / `PORTAL_SDK` | `tools/sdk-convert.mjs` | inferred (checked against one scene and its shipped map: 486 of 487 objects identical) |
 | Settings from the export | only the maps, team sizes and the name are used (the script is the same for every map in the rotation; a map the script does not suit may misbehave); AI capacity, factions, scoreboard type and the other mutators are ignored | `experience.js` | limitation |
 | Soldier health | 100 | `world.js` | guess |
 | AI engagement | stops and fights the nearest enemy within 45 m | `combat.js` | guess |

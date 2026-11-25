@@ -8,6 +8,7 @@ import path from 'node:path';
 import { readSpatialArena } from '../src/portal/arena.js';
 import { readExperienceMaps, readExperienceSettings } from '../src/portal/experience.js';
 import { findExperienceFiles } from '../src/portal/project.js';
+import { convertScenes, findSdk } from './sdk-convert.mjs';
 
 /**
  * @param {object} [options]
@@ -45,12 +46,12 @@ async function main() {
     const value = name => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : undefined; };
     const name = value('--name') ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('--name must be lowercase letters, digits and hyphens');
-    const valueIndexes = new Set(['--name', '--experience'].map(f => args.indexOf(f) + 1).filter(i => i > 0));
+    const valueIndexes = new Set(['--name', '--experience', '--sdk'].map(f => args.indexOf(f) + 1).filter(i => i > 0));
     const positional = args.filter((arg, i) => !arg.startsWith('--') && !valueIndexes.has(i));
     if (!positional.length) throw new Error(USAGE);
 
     let script, stringsFile, spatialFile, experienceFile = value('--experience'), rawMap = args.includes('--map') || Boolean(experienceFile);
-    let sceneFiles = false;
+    let scenePaths = [];
     const inFolder = (await stat(positional[0])).isDirectory();
     if (inFolder) {
         const folder = positional[0];
@@ -63,7 +64,7 @@ async function main() {
             return cache.get(file);
         };
         const found = findExperienceFiles(names, readJson);
-        sceneFiles = names.some(file => file.toLowerCase().endsWith('.tscn'));
+        scenePaths = found.scenes.map(file => path.join(folder, file));
         const at = file => file && path.join(folder, file);
         [script, stringsFile, spatialFile, experienceFile] = [at(found.script), at(found.strings), at(found.spatial), at(found.experience)];
         rawMap = true;
@@ -80,10 +81,19 @@ async function main() {
         settings = readExperienceSettings(experience);
         if (rawMap && !spatialFile) maps = readExperienceMaps(experience);
     }
+    // Last resort for the map: Godot scenes, converted with the creator's own Portal SDK.
+    if (rawMap && !spatialFile && !maps.length && scenePaths.length) {
+        if (process.platform !== 'win32') throw new Error('Converting Godot scenes is supported on Windows only for now. Put your experience export or a .spatial.json in the folder instead.');
+        const sdk = findSdk({ explicit: value('--sdk') });
+        if (!sdk) throw new Error('Found Godot scene files (.tscn) but no Portal SDK to convert them with. It is looked for in a folder named PortalSDK (anything may follow the name) at the root of a drive, in your home folder and in Documents; or set PORTAL_SDK to the SDK folder, or pass --sdk <folder>. You can also put your experience export or a .spatial.json in the folder.');
+        if (sdk.others.length) console.log(`Note: more than one Portal SDK found; using ${sdk.root}. Also found: ${sdk.others.join(', ')}. Pass --sdk <folder> to choose another.`);
+        console.log(`Converting ${scenePaths.length} scene${scenePaths.length === 1 ? '' : 's'} with the Portal SDK at ${sdk.root}...`);
+        maps = await convertScenes({ sdk: sdk.root, scenes: scenePaths, outDir: fileURLToPath(new URL(`../local/portal-preview/scenes/${name}`, import.meta.url)) });
+    }
     // The map comes from the spatial file if one is given, else from the experience export.
     const spatial = spatialFile ? JSON.parse(await readFile(spatialFile, 'utf8')) : maps[0]?.map ?? null;
     if (rawMap && !spatial) {
-        throw new Error(inFolder ? `No map found: put your experience export (it holds the maps) or a .spatial.json in the folder.${sceneFiles ? ' Godot scene files (.tscn) cannot be read; export your experience from the Godot editor to get its maps.' : ''}`
+        throw new Error(inFolder ? `No map found: put your experience export (it holds the maps) or a .spatial.json in the folder.`
             : 'No map: give a spatial file, or an --experience export that contains one.');
     }
     const strings = stringsFile ? JSON.parse(await readFile(stringsFile, 'utf8')) : {};

@@ -18,7 +18,8 @@ const list = names => names.map(name => `"${name}"`).join(', ');
 /**
  * @param {string[]} names the file names in the folder
  * @param {(name: string) => unknown} readJson the parsed JSON of a file, or undefined when it cannot be read
- * @returns {{ script: string, strings: string|undefined, experience: string|undefined, spatial: string|undefined, notes: string[] }}
+ * @returns {{ script: string, strings: string|undefined, experience: string|undefined, spatial: string|undefined, scenes: string[], notes: string[] }}
+ *   `scenes` are Godot scene files (.tscn), a last resort for the map when there is no export or map file
  * @throws {Error} with a plain description of what is missing or ambiguous
  */
 export function findExperienceFiles(names, readJson) {
@@ -60,5 +61,6 @@ export function findExperienceFiles(names, readJson) {
     if (spatialFiles.length === 1) spatial = spatialFiles[0];
     else if (spatialFiles.length > 1 && !experience) throw new Error(`Found several map files (${list(spatialFiles)}) and no experience export; keep one.`);
 
-    return { script, strings, experience, spatial, notes };
+    const scenes = names.filter(n => lower(n).endsWith('.tscn'));
+    return { script, strings, experience, spatial, scenes, notes };
 }
