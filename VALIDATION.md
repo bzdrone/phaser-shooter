@@ -75,6 +75,8 @@ Manual check: open `/portal.html`, verify the larger compound and all six team s
 
 Also run `npm run build` and `npm run preview` before release; confirm `dist/licenses/` contains the Microsoft, Phaser, and EventEmitter3 notices. The current unoptimized Phaser bundle exceeds Vite's chunk-size warning threshold.
 
+`tests/portal-project.test.js` checks that an experience folder's files are found: the script (one per folder, or the one with a strings file), the strings file (named after the script, else the only one, else an empty one with a note), the experience export recognised by its contents whatever its name, a map file in its place, case-insensitive names, and plain errors for no script, several scripts, several exports and several map files. The tool was also tried on a folder holding a converted script and strings with a 28-map export; the maps and settings were read from the export and the script ran on all 28 maps for 30 simulated seconds with no script errors.
+
 ## Portal rules runtime
 
 `tests/portal-runtime.test.js` and `tests/portal-simulation.test.js` cover the scheduler (deadline order, repeated waits, disposal), condition states (edge triggered versus every event), `modlib` helpers, variables and math, messages, strict and probe mode, Ongoing ticking before `OnGameModeStarted`, event versus Ongoing rule firing, a script-spawned soldier walking to and capturing a point, neutralize-then-capture and contested points, rules that wait, damage and kill events, and ending the match. They use a small self-contained script and spatial file, not a real experience.

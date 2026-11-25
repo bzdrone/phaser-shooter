@@ -11,7 +11,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetScoreboardType', 'SetScoreboardHeader', 'SetScoreboardColumnNames', 'SetScoreboardColumnWidths', 'SetScoreboardPlayerValues',
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
-    'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget',
+    'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
     'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'AddUIImage', 'SetUIImageColor', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
@@ -54,6 +54,8 @@ export function createWorldApi(world, sim) {
             return best;
         },
         Teleport: (player, position) => { player.position = position; },
+        // The most health the soldier can have; health above it is cut back. (Assumption: the current health is not raised.)
+        SetPlayerMaxHealth: (player, value) => { player.maxHealth = value; player.health = Math.min(player.health, value); },
         UndeployPlayer: player => sim.undeploy(player),
         DealDamage: (player, amount, giver) => sim.damage(player, amount, giver),
         EventDeathTypeCompare: (a, b) => a === b,

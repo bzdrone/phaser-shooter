@@ -1,11 +1,13 @@
 // Compile a deliberately selected, trusted Portal script for the local preview.
 // Not a sandbox: scripts execute JavaScript in the preview page. Never use unknown scripts.
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { readFile, readdir, stat, mkdir, writeFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { readSpatialArena } from '../src/portal/arena.js';
 import { readExperienceMaps, readExperienceSettings } from '../src/portal/experience.js';
+import { findExperienceFiles } from '../src/portal/project.js';
 
 /**
  * @param {object} [options]
@@ -27,31 +29,72 @@ export function preparePortal(source, strings, spatial = null, { rawMap = false,
     return `// Generated trusted local preview. Do not publish.\nexport const strings = ${JSON.stringify(strings)};\nexport const level = ${JSON.stringify(spatial && !rawMap ? readSpatialArena(spatial) : null)};\nexport const map = ${JSON.stringify(spatial && rawMap ? spatial : null)};\nexport const settings = ${JSON.stringify(settings)};\nexport const maps = ${JSON.stringify(maps)};\nexport function createEvents(mod, modlib) {\n${body}\nreturn { ${events.join(', ')} };\n}\n`;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const USAGE = `Usage:
+  node tools/prepare-portal.mjs <folder>
+      The folder holds your experience: the TypeScript script, its strings file (<name>.strings.json) and your experience export
+      (the .json with the rules, maps and settings). They are found by name and contents.
+  node tools/prepare-portal.mjs <script.ts> <strings.json> [<map.spatial.json>] [--experience <export.json>] [--map]
+      The same, naming each file. --experience reads the maps (when no spatial file is given), the team sizes and the name from
+      your export. --map treats the spatial file as a full experience map with capture points and HQs (--experience implies it);
+      without it the file is read as an Arcade converter arena for /portal.html.
+Either form takes --name <name> (default "experience"): the output is local/portal-preview/<name>.js, so several experiences
+can be prepared and opened with ?experience=<name>.`;
+
+async function main() {
     const args = process.argv.slice(2);
-    const flag = name => args.includes(name);
     const value = name => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : undefined; };
-    const rawMap = flag('--map');
     const name = value('--name') ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('--name must be lowercase letters, digits and hyphens');
-    // A full experience map is written to <name>.js (default experience) so it cannot overwrite a prepared arena mod (mod.js).
-    const out = fileURLToPath(new URL(`../local/portal-preview/${rawMap ? name : 'mod'}.js`, import.meta.url));
     const valueIndexes = new Set(['--name', '--experience'].map(f => args.indexOf(f) + 1).filter(i => i > 0));
-    const [script, stringsFile, spatialFile] = args.filter((arg, i) => !arg.startsWith('--') && !valueIndexes.has(i));
-    if (!script || !stringsFile) throw new Error('Usage: node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> [spatial.json] [--map] [--name <name>] [--experience <export.json>] (--experience: read the maps (when no spatial file is given), team sizes and the name from your experience export, defaults without it; --name: the output is local/portal-preview/<name>.js, so several experiences can be prepared; --map: the spatial file is a full experience map with capture points and HQs, not an Arcade converter arena)');
+    const positional = args.filter((arg, i) => !arg.startsWith('--') && !valueIndexes.has(i));
+    if (!positional.length) throw new Error(USAGE);
+
+    let script, stringsFile, spatialFile, experienceFile = value('--experience'), rawMap = args.includes('--map') || Boolean(experienceFile);
+    let sceneFiles = false;
+    const inFolder = (await stat(positional[0])).isDirectory();
+    if (inFolder) {
+        const folder = positional[0];
+        const names = (await readdir(folder, { withFileTypes: true })).filter(entry => entry.isFile()).map(entry => entry.name);
+        const cache = new Map();
+        const readJson = file => {
+            if (!cache.has(file)) {
+                try { cache.set(file, JSON.parse(readFileSync(path.join(folder, file), 'utf8'))); } catch { cache.set(file, undefined); }
+            }
+            return cache.get(file);
+        };
+        const found = findExperienceFiles(names, readJson);
+        sceneFiles = names.some(file => file.toLowerCase().endsWith('.tscn'));
+        const at = file => file && path.join(folder, file);
+        [script, stringsFile, spatialFile, experienceFile] = [at(found.script), at(found.strings), at(found.spatial), at(found.experience)];
+        rawMap = true;
+        for (const note of found.notes) console.log(`Note: ${note}`);
+        console.log(`Using ${found.script}${found.strings ? `, ${found.strings}` : ''}${found.experience ? `, ${found.experience}` : ''}${found.spatial ? `, ${found.spatial}` : ''}.`);
+    } else {
+        [script, stringsFile, spatialFile] = positional;
+        if (!script || !stringsFile) throw new Error(USAGE);
+    }
 
     let settings = null, maps = [];
-    if (value('--experience')) {
-        const experience = JSON.parse(await readFile(value('--experience'), 'utf8'));
+    if (experienceFile) {
+        const experience = JSON.parse(await readFile(experienceFile, 'utf8'));
         settings = readExperienceSettings(experience);
         if (rawMap && !spatialFile) maps = readExperienceMaps(experience);
     }
     // The map comes from the spatial file if one is given, else from the experience export.
     const spatial = spatialFile ? JSON.parse(await readFile(spatialFile, 'utf8')) : maps[0]?.map ?? null;
-    if (rawMap && !spatial) throw new Error('No map: give a spatial file, or an --experience export that contains one');
-    const generated = preparePortal(await readFile(script, 'utf8'), JSON.parse(await readFile(stringsFile, 'utf8')), spatial,
-        { rawMap, settings, maps: maps.length ? maps : null });
+    if (rawMap && !spatial) {
+        throw new Error(inFolder ? `No map found: put your experience export (it holds the maps) or a .spatial.json in the folder.${sceneFiles ? ' Godot scene files (.tscn) cannot be read; export your experience from the Godot editor to get its maps.' : ''}`
+            : 'No map: give a spatial file, or an --experience export that contains one.');
+    }
+    const strings = stringsFile ? JSON.parse(await readFile(stringsFile, 'utf8')) : {};
+    const generated = preparePortal(await readFile(script, 'utf8'), strings, spatial, { rawMap, settings, maps: maps.length ? maps : null });
+    const out = fileURLToPath(new URL(`../local/portal-preview/${rawMap ? name : 'mod'}.js`, import.meta.url));
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, generated);
-    console.log(`Prepared ${path.relative(process.cwd(), out)}. Open ${rawMap ? `/simulator.html${name === 'experience' ? '' : `?experience=${name}`}` : '/portal.html'} with the development server.`);
+    const page = rawMap ? `/simulator.html${name === 'experience' ? '' : `?experience=${name}`}` : '/portal.html';
+    console.log(`Prepared ${path.relative(process.cwd(), out)}. Run \`npm run dev\` and open ${page} (reload the page after preparing again).`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    main().catch(error => { console.error(`\n${error.message}`); process.exitCode = 1; });
 }

@@ -23,10 +23,10 @@ Open the address Vite prints (normally `http://127.0.0.1:5173/`). The home page 
 
 ## Run your own experience
 
-You need your TypeScript experience script, its strings file and your experience export:
+Put your TypeScript script, its strings file and your experience export (the JSON with your rules, maps and settings) in one folder, then:
 
 ```sh
-node tools/prepare-portal.mjs <script.ts> <strings.json> --experience <your-export.json>
+node tools/prepare-portal.mjs <your-folder>
 npm run dev
 ```
 

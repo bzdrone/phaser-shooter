@@ -6,15 +6,15 @@ Everything here is development-only and local. The prepared output goes to the i
 
 ## What you need
 
-You already have a TypeScript experience. You need:
+Keep your experience in one folder, as you already do. It needs three files:
 
 | File | What it is |
 |---|---|
 | Your script, `<name>.ts` | The experience script from your project. It can export helpers, constants, enums and classes beside the event functions (`OnGameModeStarted`, `OnPlayerDeployed` and so on), and its handlers can `await mod.Wait(...)`. The only import supported is `modlib`. |
 | Your strings, `<name>.strings.json` | The strings file that goes with it. |
-| Your experience export, `<name>_bundle.json` | What the Godot editor writes when you export your experience. The simulator reads the map or maps (the experience's spatial data), the team sizes and the experience name from it, and nothing else. |
+| Your experience export, any name `.json` | The export of your experience: the JSON that holds its rules, its attached maps and its settings. The simulator reads the maps, the team sizes and the experience name from it, and nothing else. |
 
-If you have no export, a spatial file for the map (`<map>.spatial.json`) works in its place.
+Other files in the folder (`tsconfig.json`, scene files and so on) are ignored. The files are found by name and, for the export, by what is inside it, so the export can be called anything. If you have no export, a map file (`<map>.spatial.json`) in the folder works in its place.
 
 Which map objects you need depends on your script: HQs with infantry spawns, capture points with capture areas, MCOMs, sectors and a combat area for the floor are the ones the simulator uses. Objects it does not know are loaded but do nothing.
 
@@ -23,13 +23,13 @@ Which map objects you need depends on your script: HQs with infantry spawns, cap
 Needs Node.js 24+ (TypeScript types are stripped with Node's built-in transformer).
 
 ```sh
-node tools/prepare-portal.mjs <script.ts> <strings.json> --map --experience <your-export.json>
+node tools/prepare-portal.mjs <your-folder>
 npm run dev
 ```
 
-Open `/simulator.html` at the address Vite prints. Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. The script and strings stay separate files so you can edit and debug them: run the command again after each change (the export is read each time), then reload the page.
+Open `/simulator.html` at the address Vite prints. The tool says which files it picked, and tells you plainly if something is missing or ambiguous (no script, several exports, no map). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your files untouched. Your script and strings stay ordinary files you edit and debug: run the command again after each change (the export is read each time), then reload the page.
 
-- **Without an export,** give a spatial file instead: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map`. Team sizes then default to 16 a side.
+- **Naming the files yourself:** `node tools/prepare-portal.mjs <script.ts> <strings.json> --experience <export.json>`, or with a map file in place of an export: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map`. Team sizes then default to 16 a side.
 - **Several maps:** if the export lists several maps in its rotation, the page shows a **Map** drop-down (`map=<n>` in the address picks the one to start with).
 - **Several experiences:** add `--name <name>`; the page then opens with `?experience=<name>` after its address (the default name is `experience`).
 - **No AI spawners:** an experience that does not spawn its own AI expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; add `players=<n>` to the page address to change it, up to 64).
@@ -69,7 +69,7 @@ node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-near
 
 ## If you built your experience with blocks
 
-The simulator runs TypeScript, so a block-built experience has to be converted first. [portal-rules](https://github.com/bzdrone/portal-rules) is a separate, unofficial community tool by the same author that does this: it turns an exported block experience into a TypeScript script and a strings file, in the browser at [bzdrone.github.io/portal-rules](https://bzdrone.github.io/portal-rules/) or with its command line. Its README explains the export steps, and warns that the conversion is not guaranteed complete, so review the script before relying on it. Then follow the steps above with the files it gives you. This project does not depend on it.
+The simulator runs TypeScript, so a block-built experience has to be converted first. [portal-rules](https://github.com/bzdrone/portal-rules) is a separate, unofficial community tool by the same author that does this: it turns an exported block experience into a TypeScript script and a strings file, in the browser at [bzdrone.github.io/portal-rules](https://bzdrone.github.io/portal-rules/) or with its command line. Its README explains the export steps, and warns that the conversion is not guaranteed complete, so review the script before relying on it. Then follow the steps above with the files it gives you: put them in one folder with your export. This project does not depend on it.
 
 ## What to expect
 

@@ -58,3 +58,17 @@ test('array helpers treat a variable that was never set (reads as 0) as an empty
     assert.equal(mod.ValueInArray(unset, 0), undefined);
     sim.dispose();
 });
+
+test("a script can set the soldier maximum health, which cuts health back; scoreboard sorting is accepted and counted", async () => {
+    const { sim } = await create();
+    const soldier = sim.addSoldier({ team: 1 });
+    soldier.alive = true;
+    sim.host.mod.SetPlayerMaxHealth(soldier, 60);
+    assert.equal(soldier.maxHealth, 60);
+    assert.equal(soldier.health, 60, 'health above the new maximum is cut back');
+    sim.host.mod.SetPlayerMaxHealth(soldier, 200);
+    assert.equal(soldier.health, 60, 'raising the maximum does not heal');
+    sim.host.mod.SetScoreboardSorting(1);
+    assert.equal(sim.host.ignored.get('SetScoreboardSorting'), 1);
+    sim.dispose();
+});

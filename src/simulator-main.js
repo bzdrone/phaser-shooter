@@ -311,7 +311,7 @@ try {
     installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {
-    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first with tools/prepare-portal.mjs (see BRING_YOUR_OWN_EXPERIENCE.md).`;
+    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first: put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see BRING_YOUR_OWN_EXPERIENCE.md).`;
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     $('debug').hidden = true;
 }
