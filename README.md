@@ -1,13 +1,12 @@
 # Phaser Shooter
 
-A Phaser-based shooter for creators ready to move beyond MakeCode Arcade, developed as a distinct tool within the **arcade** project.
+A Phaser-based shooter for creators ready to move beyond MakeCode Arcade, a companion to Arcade Shooter.
 
-## Workspace
+## Related project
 
-Open `../project-hub/workspaces/arcade-shooter.code-workspace` to work with both implementations:
+[arcade-shooter](https://github.com/bzdrone/arcade-shooter) is the existing MakeCode Arcade implementation that this project aims to become a superset of.
 
-- `arcade-shooter`: the existing MakeCode Arcade implementation.
-- `phaser-shooter`: this Phaser implementation.
+> **Unofficial.** This is a community project. It is not affiliated with or endorsed by Electronic Arts, DICE or Microsoft. Battlefield and Portal are trademarks of Electronic Arts; MakeCode and Arcade are Microsoft's. This repository contains no EA code, SDK files, samples, maps, fonts or game assets. The Portal layer reuses the Portal scripting API's names so that creators' own scripts can run; you bring your own script and map (see [BRING_YOUR_OWN_EXPERIENCE.md](BRING_YOUR_OWN_EXPERIENCE.md)).
 
 The implementation contains a dependency-free Arcade-derived simulation/drawing core (sprites, physics, tilemaps with wall collision, camera), a Phaser renderer, a playable browser port of MakeCode Arcade's **Chase the Pizza** tutorial, a **Portal mod UI/rules preview**, and a playable port of Arcade Shooter's **deathmatch**. Gun game is not ported yet, so the superset is not complete.
 

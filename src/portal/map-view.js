@@ -144,6 +144,14 @@ export class MapView {
             ring(image, p.x, p.y, 16, WHITE);
             image.print(String.fromCharCode(65 + index), p.x - 3, p.y - 4, [10, 14, 18, 255], 1);
         });
+        for (const mcom of world.all('MCOM')) {
+            if (mcom.state === 'destroyed') continue;
+            const p = this.project(mcom.position);
+            const color = !mcom.enabled ? [78, 96, 108, 255] : mcom.state === 'armed' ? [255, 170, 40, 255] : WHITE;
+            image.fillRect(p.x - 7, p.y - 7, 14, 14, color);
+            image.fillRect(p.x - 5, p.y - 5, 10, 10, GROUND);
+            image.print('M', p.x - 2, p.y - 4, color, 1);
+        }
         for (const tracer of this.simulation.combat?.tracers ?? []) {
             const a = this.project(tracer.from), b = this.project(tracer.to);
             const base = TEAM_COLOR[tracer.team];

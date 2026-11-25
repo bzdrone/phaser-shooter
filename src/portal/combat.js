@@ -71,7 +71,7 @@ export class CombatSystem {
             soldier.cooldown = Math.max(0, (soldier.cooldown ?? 0) - dt);
             soldier.engaging = undefined;
             const isHuman = soldier === human;
-            if (!isHuman && !soldier.ai) continue; // scripted humans with no input stay passive
+            if (!isHuman && !soldier.ai && !soldier.simulated) continue; // scripted humans with no input stay passive
             if (isHuman && !firing) continue;
             let target = this.nearestEnemy(soldier, isHuman ? this.weapon.range : this.engageRange);
             if (!target && !isHuman) continue;

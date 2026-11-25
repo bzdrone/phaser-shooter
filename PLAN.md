@@ -21,6 +21,7 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 - `src/portal/preview.js`: deterministic player/event/time harness for a prepared mod; simulated bot seats, health/loadout state, messages, scores, and match end, not combat or navigation.
 - `src/portal/scheduler.js`, `modlib.js`, `core-api.js`, `host.js`: the rules runtime, independent of Phaser. A virtual-time scheduler (`mod.Wait`), the `modlib` helpers and condition states, the object-independent `mod` API (variables, arrays, math, vectors, messages), and a host that loads a prepared script, ticks its Ongoing rules and dispatches events. Strict mode throws on an unimplemented `mod` function; probe mode records it.
 - `src/portal/world-view.js`, `hud.js`, `map-view.js`, `src/conquest-main.js`, `conquest.html`: the views of a simulated experience and the development-only page that hosts them. `WorldView` is the gameplay view: a camera following the controlled soldier over the combat area's floor, drawn at Arcade resolution (4 px per metre) with the deathmatch's soldier sprites (`createSoldierImage` in `engine.js`), floor tile and palette (`src/core/palette.js`), and scaled by a whole factor (12, 10, 8 or 6) to the 1920×1080 UI reference so Portal UI at native resolution lines up with it. `MapView` is the whole-map overview. `ConquestHud` builds the stand-in for the native Conquest HUD (tickets, health) from ordinary Portal UI widgets. `debug.js` holds the debug actions (teleport targets sorted by distance, teleport, respawn, heal) as plain logic; the page's HTML Debug panel only renders and calls them. They are developer conveniences, not Portal behaviour. The page has WASD, fire, zoom, overview, pause and time scaling. `tools/render-portal-map.mjs` renders the same view to a PNG headlessly. `tools/prepare-portal.mjs --map` keeps a full experience map and writes `local/portal-preview/<name>.js` (`--name`, default `conquest`), separate from the arena preview's `mod.js`; the page loads one with `?experience=<name>`.
+- `src/portal/mcom.js`: Rush MCOM objectives (arm, fuse, defuse, destroy) with stand-in rules.
 - `src/portal/world.js`, `capture.js`, `api.js`, `simulation.js`: the Portal object model built from a spatial file (teams, soldiers, capture points, HQs, spawners, sectors, ...), capture point rules, the object-aware `mod` API, and `PortalSimulation`, which ties these to the Portal UI layer and moves scripted soldiers. `tools/probe-portal.mjs` runs a script headlessly and reports what it still needs.
 - `tools/prepare-portal.mjs`: explicit trusted TypeScript-to-JavaScript preparation into ignored local storage using Node's built-in transformer.
 - `src/portal-main.js`, `portal.html`: development-only 1920×1080 preview host and external event controls. `src/phaser/surface-renderer.js` only uploads the Arcade-composited pixels. Vite exposes the prepared module through one development endpoint, excludes local files from its watcher, and denies direct local-file serving.
@@ -39,14 +40,14 @@ Real Battlefield 6 Portal UI support is the highest-priority extension. Do not c
 
 The pizza example stays 160×120 as a compatibility fixture. Use **1920×1080 (16:9)** as the working reference viewport for the future shooter/Portal UI host, scaled uniformly to fit the browser. This is a project baseline for developing SDK-style layouts, not a claim that Portal's root has been measured at that size. Do not equate physical monitor resolution with Portal UI units. Use the SDK sample experiences as the practical implementation reference; do not block initial UI work on exhaustive in-game measurement.
 
-### SDK sample layout evidence
+### Widget layout evidence
 
-Inspected the separately supplied SDK 2.1.2.0 examples under `unsupported/`:
+Layouts in Portal's official sample experiences were used as the practical reference. They establish the widget model and typical dimensions, and are described here only in general terms:
 
-- **BombSquad**, `BombSquad.ts`, round indicator: a 150×60 container at TopCenter with offset (0, 30); nested timer and scores use text size 24, with independent widget anchors and text anchors. The version label is 180×40 at TopRight with text size 18.
-- **Vertigo**, `Vertigo.ts`, lobby UI: a 700×300 TopCenter panel at offset (0, 100), inset background, BottomCenter divider, two title labels at text size 72, and a BottomCenter status label at size 36. These dimensions alone rule out a 160×120 UI coordinate space.
-- **Skirmish**, `Skirmish.ts`, buy menu: zero-sized Center root groups, explicit reparenting, nested category visibility, Center-relative offsets (including negative offsets), independent text alignment, depth, background fill/alpha, and interactive buttons.
-- **modlib**, `code/modlib/index.ts`, custom notifications: TopRight header at offset (50, 250 + slot spacing), size 250×60, text size 30; subtext uses 125×40 and size 20. Positive edge offsets should not simply be interpreted as top-left browser coordinates.
+- Widgets are containers and text nested under a parent, each with its own anchor, offset and size. Several samples use zero-sized, Center-anchored root groups and reparent widgets explicitly.
+- Text anchors are independent of widget anchors, and widgets carry depth, background fill and alpha, and visibility that nested widgets inherit. Buttons are interactive widgets.
+- Typical sizes are far beyond a 160×120 space: panels several hundred units wide and text sizes from about 18 to 72. These dimensions alone rule out a 160×120 UI coordinate space.
+- Offsets from an edge anchor are inward from that edge (for example from TopRight), so positive edge offsets should not simply be read as top-left browser coordinates.
 
 ### Drawing foundation
 
@@ -56,11 +57,11 @@ Keep widget layout separate from drawing commands so parent-relative anchors, te
 
 The current pizza host's HTML HUD and direct Phaser Graphics pixel adapter are starter presentation, not the target architecture for Portal UI. The outer web page and development controls may remain HTML.
 
-The focused widget subset now implements containers/text, parent-relative layout, the nine anchors, separate text alignment, visibility inheritance, depth, RGB/alpha, and text updates. The converted deathmatch mod creates its own score panel through this API, and injected elimination events run its actual rules. No shooter gameplay is implied. Next exercise larger sample-derived lobby/timer layouts, then add buttons and interaction for the buy-menu path. Preserve native-sized UI units and readable text rather than drawing the UI into an enlarged Arcade framebuffer. Treat blur, exact font metrics, aspect-ratio behavior, and asset styling as approximations until exercised; no proprietary fonts or artwork are required.
+The focused widget subset now implements containers/text, parent-relative layout, the nine anchors, separate text alignment, visibility inheritance, depth, RGB/alpha, and text updates. The converted deathmatch mod creates its own score panel through this API, and injected elimination events run its actual rules. No shooter gameplay is implied. Next exercise larger lobby/timer layouts of the kind the samples use, then add buttons and interaction for the buy-menu path. Preserve native-sized UI units and readable text rather than drawing the UI into an enlarged Arcade framebuffer. Treat blur, exact font metrics, aspect-ratio behavior, and asset styling as approximations until exercised; no proprietary fonts or artwork are required.
 
-The samples establish the intended widget model and useful dimensions. They do not explicitly declare a root resolution. Check any concrete anchor/scaling discrepancy when it blocks a sample layout, rather than requiring a complete Portal rendering specification up front.
+The samples establish the intended widget model and useful dimensions. They do not explicitly declare a root resolution. Check any concrete anchor/scaling discrepancy when it blocks a layout, rather than requiring a complete Portal rendering specification up front.
 
-Reference source: the official separately supplied Portal SDK, `code/types/mod/index.d.ts`; do not vendor SDK code, fonts, UI artwork, or game assets without license review. Matching supported UI behavior is distinct from reproducing proprietary visual assets or claiming exact Portal rendering.
+This project is written for interoperability with the Portal scripting API's names and shapes. Do not copy Portal SDK code, samples, fonts, UI artwork, maps or game assets into this repository. Matching supported UI behavior is distinct from reproducing proprietary visual assets or claiming exact Portal rendering.
 
 ## Simulation contract
 
@@ -87,7 +88,7 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Portal rules runtime: behaviour and assumptions
 
-Behaviour was taken from how the working Conquest, Breakthrough and Rush experiences use their rules (they ran as blocks in the real game), not from measurement here:
+Behaviour was inferred from how the official template experiences (Custom Conquest, Breakthrough and Rush) use their rules, not from measurement here:
 
 - **Ongoing rules are edge triggered** (they fire when their condition becomes true, per object); **event rules are not** (they run on every event whose conditions hold).
 - **Ongoing rules tick once before `OnGameModeStarted`**: those experiences initialise the variables that `OnGameModeStarted` reads in an Ongoing rule.
@@ -97,7 +98,7 @@ Everything else the simulator assumes, with its status (guess, inferred, limitat
 
 ## Combat in the Portal simulation: a stand-in
 
-`src/portal/combat.js` is deliberately simple: hitscan at the nearest enemy in range, a fire interval, and a hit chance that falls with distance. Its numbers (60 m range, 25 damage, 0.35 s interval, 60% accuracy at point blank) are estimates. AI soldiers stop to fight an enemy within 45 m; the controlled soldier fires on request with auto-aim, or along its facing (hitting what is within 1 m of the line) when no enemy is in range. A dead soldier redeploys after five seconds at a spawn point of a capture point its team owns (else the HQ). AI whose spawner was told `AISetUnspawnOnDead` leave after the spawner's unspawn delay; otherwise they stay and redeploy (the SDK describes the option as whether AI "will leave the game after they are killed"; this is an interpretation).
+`src/portal/combat.js` is deliberately simple: hitscan at the nearest enemy in range, a fire interval, and a hit chance that falls with distance. Its numbers (60 m range, 25 damage, 0.35 s interval, 60% accuracy at point blank) are estimates. AI soldiers stop to fight an enemy within 45 m; the controlled soldier fires on request with auto-aim, or along its facing (hitting what is within 1 m of the line) when no enemy is in range. A dead soldier redeploys after five seconds at a spawn point of a capture point its team owns (else the HQ). AI whose spawner was told `AISetUnspawnOnDead` leave after the spawner's unspawn delay; otherwise they stay and redeploy (the option's documentation suggests it controls whether AI leave the game when killed; this is an interpretation).
 
 **Later: generalise the shooter engine.** The engine in `src/shooter/` (projectiles, weapons, bot pathing and targeting, health and respawn) is the Arcade-derived implementation and should replace this module, but it is built for two teams of two on small tile maps. Replacing it means a many-soldier soldier model, large tile maps or another navigation structure, and scale-appropriate weapon numbers. Keep `combat.js`'s surface small (`update`, `tracers` and the soldier fields it documents) so that swap stays contained.
 

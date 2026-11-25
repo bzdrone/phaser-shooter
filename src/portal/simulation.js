@@ -1,6 +1,7 @@
 import { createWorldApi } from './api.js';
 import { CaptureSystem } from './capture.js';
 import { CombatSystem } from './combat.js';
+import { MCOMSystem } from './mcom.js';
 import { PortalHost } from './host.js';
 import { PortalUI } from './ui.js';
 import { World, vec } from './world.js';
@@ -35,6 +36,7 @@ export class PortalSimulation {
         this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true, lenient: true,
             warn: text => this.host.warnings.push(text) });
         this.capture = new CaptureSystem(this.world, (name, ...args) => this.fire(name, ...args));
+        this.mcom = new MCOMSystem(this.world, (name, ...args) => this.fire(name, ...args));
         this.combat = new CombatSystem(this);
         this.host = new PortalHost({ strings, seed, probe, families: [this.ui.api, createWorldApi(this.world, this)] });
         this.host.track('Player', () => this.world.players);
@@ -47,9 +49,21 @@ export class PortalSimulation {
 
     load(createEvents) { this.host.load(createEvents); return this; }
 
-    /** A soldier standing at the team's HQ spawn (HQ ObjId equals the team id, as in the SDK's Conquest maps). */
+    /** The team an HQ belongs to: a `TEAM_<n>` name, else its ObjId when that is a team id, else 3xx for team 1 and 4xx for team 2. */
+    hqTeam(hq) {
+        const named = /TEAM_?(d)/i.exec(hq.name ?? '');
+        if (named) return Number(named[1]);
+        if (hq.id === 1 || hq.id === 2) return hq.id;
+        return { 3: 1, 4: 2 }[Math.floor(hq.id / 100)];
+    }
+
+    /**
+     * Where a soldier of `team` stands at the start: a spawn of the team's first enabled HQ (scripts turn HQs on and off, for
+     * example one per sector), else any HQ spawn. (Assumption: the real choice is the player's on the deploy screen.)
+     */
     spawnPosition(team) {
-        const hq = this.world.find('HQ', team.id) ?? this.world.all('HQ')[0];
+        const hqs = this.world.all('HQ');
+        const hq = hqs.find(h => h.enabled !== false && this.hqTeam(h) === team.id) ?? hqs.find(h => h.id === team.id) ?? hqs[0];
         const spawn = hq?.InfantrySpawns?.[0];
         return (spawn?.position ?? hq?.position ?? vec());
     }
@@ -125,8 +139,8 @@ export class PortalSimulation {
     /**
      * Dead soldiers redeploy after the respawn delay. AI soldiers whose spawner was told `mod.AISetUnspawnOnDead(spawner, true)`
      * instead leave the game after the spawner's unspawn delay (`mod.SetUnspawnDelayInSeconds`, default 3 s here). Without that
-     * call, AI stay in the game and redeploy like players: the SDK describes the option as whether AI "will leave the game
-     * after they are killed".
+     * call, AI stay in the game and redeploy like players: the option's documentation suggests it controls whether
+     * AI leave the game when killed.
      */
     async cleanUpDead() {
         for (const player of this.world.players.filter(p => !p.alive && p.diedAt !== undefined)) {
@@ -180,6 +194,36 @@ export class PortalSimulation {
     }
 
     /**
+     * What a simulated player does when no script orders it: with MCOMs enabled, attackers go to the nearest one and defenders
+     * to an armed one (else the nearest); otherwise the battlefield target. (Assumption: a stand-in for human players.)
+     */
+    objectiveGoal(player) {
+        const mcoms = this.world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed');
+        if (!mcoms.length) return this.battlefieldTarget(player);
+        const pool = player.team.id === 2 && mcoms.some(m => m.state === 'armed') ? mcoms.filter(m => m.state === 'armed') : mcoms;
+        let best, bestDistance = Infinity;
+        for (const mcom of pool) {
+            const d = Math.hypot(mcom.position.x - player.position.x, mcom.position.z - player.position.z);
+            if (d < bestDistance) { best = mcom; bestDistance = d; }
+        }
+        return best;
+    }
+
+    /**
+     * Adds simulated players (they look like human players to the script, and play the objectives and fight on their own) until
+     * each team has `perTeam` soldiers. For experiences with no AI spawners, which expect people to fill the teams.
+     */
+    fillTeams(perTeam) {
+        for (const team of [1, 2]) {
+            let count = this.world.players.filter(p => p.team.id === team).length;
+            for (; count < perTeam; count++) {
+                const soldier = this.world.addPlayer({ team, ai: false, name: `Player ${team}-${count + 1}`, position: this.spawnPosition(this.world.team(team)) });
+                soldier.simulated = true;
+            }
+        }
+    }
+
+    /**
      * The controlled soldier moves with `input`; scripted soldiers walk straight toward the position of their current order
      * (a `battlefield` order walks to an objective, see `battlefieldTarget`). Each soldier gets a velocity and faces its
      * movement, or the enemy it is fighting. Overlapping soldiers are then pushed apart.
@@ -207,14 +251,15 @@ export class PortalSimulation {
             return;
         }
         const order = player.behavior;
-        const goal = order?.kind === 'battlefield' ? this.battlefieldTarget(player) : order;
+        const goal = order?.kind === 'battlefield' ? this.battlefieldTarget(player)
+            : order ?? (player.simulated ? this.objectiveGoal(player) : undefined);
         if (!goal?.position) return;
         const speed = MOVE_SPEED[player.moveSpeed] ?? MOVE_SPEED.Run;
         const dx = goal.position.x - player.position.x, dz = goal.position.z - player.position.z;
         const distance = Math.hypot(dx, dz);
-        const radius = order.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : ARRIVED;
+        const radius = order?.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : ARRIVED;
         if (distance <= radius) {
-            if (order.kind === 'moveTo') {
+            if (order?.kind === 'moveTo') {
                 player.behavior = undefined;
                 this.fire('OnAIMoveToSucceeded', player);
             }
@@ -250,6 +295,7 @@ export class PortalSimulation {
             this.time += dt;
             this.moveSoldiers(dt);
             this.capture.update(dt);
+            this.mcom.update(dt);
             this.combat.update(dt);
             await this.cleanUpDead();
             await this.spawnRequestedBots();

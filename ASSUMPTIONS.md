@@ -35,8 +35,10 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 |---|---|---|---|
 | Default capture time, neutralisation time and maximum capture multiplier | 10 s, 10 s, 1 (scripts normally set all three) | `capture.js` | guess |
 | Capture progress | one team alone on a point makes progress, a contested or empty point does not change, progress speeds up with numbers up to the multiplier, a partly neutralised point recovers for its owner | `capture.js` | guess |
+| MCOMs | team 1 attacks and team 2 defends; an enabled MCOM is armed by an attacker who stays within 4 m for 4 s with no defender near, burns a fuse (30 s unless the script sets it), is defused by a defender who stays near for 4 s, else is destroyed; MCOMs start enabled | `mcom.js` | guess (the roles are inferred from the Rush template) |
 | Capture area | a polygon on the ground plane, height ignored | `capture.js`, `world.js` | guess |
 | Which HQ a team uses and where it spawns | the HQ whose ObjId equals the team id, at its first infantry spawn | `simulation.js` `spawnPosition` | inferred |
+| Which HQ a team starts at | the team's first enabled HQ, the team read from a `TEAM_<n>` name, else the ObjId (1 or 2, or 3xx and 4xx) | `simulation.js` `hqTeam` | inferred (from the template maps) |
 | Where a soldier deploys | a random infantry spawn of a capture point its team owns, else the HQ | `simulation.js` `deployPosition` | guess |
 | Respawn delay | a few seconds (5 s) | `simulation.js` | guess |
 | `mod.UndeployPlayer` on an AI soldier | it leaves the game, and the script's own top-up spawns a replacement (a human returns to the deploy screen) | `simulation.js` `undeploy` | inferred (from the Breakthrough template, which undeploys misplaced AI and counts `AllPlayers`) |
@@ -64,11 +66,13 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Line of sight, cover, recoil, projectile travel | not simulated | `combat.js` | limitation |
 | The controlled soldier's shot | auto-aims at the nearest enemy in range; with none, fires along its facing and hits only what is within 1 m of the line | `combat.js` | guess |
 | `AISetTarget`, vehicles, equipment | not simulated | `api.js` | limitation |
+| Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to 16, go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
+| A call that acts on an object that does not exist (such as `EnableHQ` for a missing sector) | does nothing, recorded in `host.warnings` | `api.js` | inferred (the Rush template does it) |
 
 ## Presentation
 
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
 | Scale of the gameplay view | 4 px per metre; soldier sprites reused from the deathmatch | `world-view.js` | guess (a presentation choice) |
-| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in; tickets mean nothing in a mode that does not use them (Breakthrough) | `hud.js` | limitation |
+| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in; tickets mean nothing in a mode that does not use them (Breakthrough, Rush) | `hud.js` | limitation |
 | Portal UI layout conventions | 1920×1080 reference, inward edge offsets, bitmap font, flat blur | `ui.js` | guess (see PLAN.md) |

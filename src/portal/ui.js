@@ -56,7 +56,6 @@ export class PortalUI {
     }
     add(type, args) {
         const [name, position, size, anchor] = args;
-        if (this.widgets.some(w => w.name === name)) throw new Error(`Duplicate UI widget: ${name}`);
         const widget = { name, type, position, size, anchor, parent: this.root, visible: true, padding: 0,
             bgColor: vector(), bgAlpha: 0, bgFill: UIBgFill.None, message: '', textSize: 24,
             textColor: vector(1, 1, 1), textAlpha: 1, textAnchor: UIAnchor.Center, depth: 0 };
@@ -74,6 +73,9 @@ export class PortalUI {
                 else widget.target = value;
             }
         }
+        // Names are unique among the children of one parent: a script gives every player's container its own name and then
+        // creates identically named children inside each. (Inferred from the Rush template.)
+        if (this.widgets.some(w => w.name === name && w.parent === widget.parent)) throw new Error(`Duplicate UI widget: ${name}`);
         this.widgets.push(widget); this.dirty = true;
     }
     layout(widget) {

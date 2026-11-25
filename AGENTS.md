@@ -1,6 +1,6 @@
 # Phaser Shooter
 
-This directory owns the Phaser-based shooter implementation, a distinct tool within the **arcade** project. Read README.md, PLAN.md, VALIDATION.md, and THIRD_PARTY_NOTICES.md before changing the core.
+This directory owns the Phaser-based shooter implementation. Read README.md, PLAN.md, VALIDATION.md, and THIRD_PARTY_NOTICES.md before changing the core.
 
 ## Boundaries
 
@@ -16,6 +16,7 @@ This directory owns the Phaser-based shooter implementation, a distinct tool wit
 - Consult the sibling implementation as needed for gameplay and Battlefield 6 Portal context; do not change it as a side effect of Phaser work.
 - Do not assume Arcade or Phaser source runs unchanged in Portal. Distinguish intended compatibility from tested behavior.
 - Use **creator** for someone building maps and game modes and **player** for someone playing.
+- Avoid the word "vendor" (and "vendored") in documentation and comments: it is not broadly understood. Say "copy into the repository" or "bundle" instead.
 - Prefer one small playable mechanic and one focused learning activity at a time.
 
 ## Workflow

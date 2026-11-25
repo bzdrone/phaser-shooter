@@ -13,6 +13,7 @@ export const ZOOM_SIZES = Object.freeze([[160, 90], [192, 108], [240, 135], [320
 // Palette indices by team id (0 neutral, 1 blue, 2 red) and projectile colours as in the deathmatch.
 const TEAM_COLOR = [11, 8, 2];
 const SHOT_COLOR = [0, 5, 3];
+const image_box = (image, x, y, w, h, color) => { image.fillRect(x, y, w, h, color); image.fillRect(x + 1, y + 1, w - 2, h - 2, BLACK); image.fillRect(x + 2, y + 2, w - 4, h - 4, color); };
 const TRACER_STREAK = 6; // Arcade pixels (1.5 m) of trail behind a shot
 const LABEL = 1;
 const BLACK = 15;
@@ -146,6 +147,16 @@ export class WorldView {
         image.fillRect(p.x - 5, y - 4, Math.round(12 * Math.max(0, Math.min(1, fraction))), 2, color);
     }
 
+    /** An MCOM: a box, white when unarmed, flashing orange and red when armed, dark when destroyed; dim when switched off. */
+    drawMcom(mcom) {
+        if (mcom.state === 'destroyed') return;
+        const p = this.project(mcom.position);
+        const armed = mcom.state === 'armed';
+        const color = !mcom.enabled ? 11 : armed ? (Math.floor(this.simulation.time * 4) % 2 ? 4 : 2) : LABEL;
+        image_box(this.image, p.x - 4, p.y - 4, 8, 8, color);
+        if (armed) this.image.fillRect(p.x - 4, p.y - 8, Math.round(8 * Math.max(0, mcom.fuse / mcom.fuseTime)), 2, color);
+    }
+
     render() {
         const { world, human, combat } = this.simulation;
         this.follow();
@@ -177,6 +188,7 @@ export class WorldView {
             }
         }
         points.forEach((point, index) => this.drawFlag(point, String.fromCharCode(65 + index)));
+        for (const mcom of world.all('MCOM')) this.drawMcom(mcom);
 
         for (const tracer of combat?.tracers ?? []) {
             const a = this.project(tracer.from), b = this.project(tracer.to);

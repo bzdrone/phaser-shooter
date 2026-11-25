@@ -8,6 +8,7 @@ import { WorldView, ZOOM_SIZES } from './portal/world-view.js';
 
 const $ = id => document.getElementById(id);
 const SPEEDS = [1, 4, 16, 64];
+const SIMULATED_PLAYERS_PER_TEAM = 16; // for experiences with no AI spawners
 const DEFAULT_ZOOM = 2; // 240×135 view pixels, 60×34 m
 let prepared, simulation, worldView, mapView, hud, game;
 let paused = false;
@@ -36,6 +37,11 @@ async function restart() {
     simulation.host.captureRejections();
     simulation.load(prepared.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
+    // An experience with no AI spawners expects people to fill the teams: add simulated players that play the objectives.
+    if (!simulation.world.all('Spawner').length) {
+        const asked = Number(new URLSearchParams(location.search).get('players'));
+        simulation.fillTeams(Number.isInteger(asked) && asked > 0 && asked <= 64 ? asked : SIMULATED_PLAYERS_PER_TEAM);
+    }
     hud = new ConquestHud(simulation);
     await simulation.start();
     worldView = new WorldView(simulation, { width: ZOOM_SIZES[zoomIndex][0], height: ZOOM_SIZES[zoomIndex][1] });

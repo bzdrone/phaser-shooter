@@ -14,6 +14,10 @@ export const ACCEPTED_AND_IGNORED = [
     'EnableAllPlayerDeploy', 'SetObjectiveUIEnabled', 'SpotTarget', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
+/** `mod` functions whose first argument is the object they act on. */
+const ACT_ON_OBJECT = ['EnableHQ', 'EnableGameModeObjective', 'SetCapturePointCapturingTime', 'SetCapturePointNeutralizationTime',
+    'SetMaxCaptureMultiplier', 'SetCapturePointOwner', 'SetMCOMFuseTime'];
+
 const isTeam = value => value?.type === 'Team';
 const isMessage = value => value !== null && typeof value === 'object' && (value.stringKey !== undefined || 'text' in value);
 
@@ -96,6 +100,7 @@ export function createWorldApi(world, sim) {
         SetMaxCaptureMultiplier: (point, multiplier) => { point.maxMultiplier = multiplier; },
         SetCapturePointOwner: (point, team) => sim.capture.setOwner(point, team),
         EnableGameModeObjective: (objective, enabled) => { objective.enabled = Boolean(enabled); },
+        SetMCOMFuseTime: (mcom, seconds) => { mcom.fuseTime = seconds; },
         EnableHQ: (hq, enabled) => { hq.enabled = Boolean(enabled); },
 
         // game mode
@@ -123,6 +128,17 @@ export function createWorldApi(world, sim) {
         AISetUnspawnOnDead: (spawner, enabled) => { spawner.unspawnOnDead = Boolean(enabled); },
         SetUnspawnDelayInSeconds: (spawner, seconds) => { spawner.unspawnDelay = seconds; },
     };
+    // Calls that act on an object do nothing when the object does not exist (for example `mod.GetHQ` of a sector the map
+    // does not have), and are recorded in `host.warnings`. (Inferred from the Rush template, which toggles HQs of a final
+    // sector that is not there; not observed.)
+    for (const name of ACT_ON_OBJECT) {
+        const act = api[name];
+        api[name] = (object, ...rest) => {
+            if (object !== undefined && object !== null) return act(object, ...rest);
+            sim.host?.warnings.push(`mod.${name}: no such object, ignored`);
+            return undefined;
+        };
+    }
     for (const name of ACCEPTED_AND_IGNORED) if (!(name in api)) api[name] = () => undefined;
     return api;
 }

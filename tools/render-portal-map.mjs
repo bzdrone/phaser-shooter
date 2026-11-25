@@ -77,6 +77,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     simulation.host.captureRejections();
     simulation.load(module.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
+    if (!simulation.world.all('Spawner').length) simulation.fillTeams(16); // no AI spawners: simulated players fill the teams, as on the page
     const hud = new ConquestHud(simulation);
     await simulation.start();
     for (let t = 0; t < seconds; t += 0.5) await simulation.step(0.5);
