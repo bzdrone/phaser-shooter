@@ -30,7 +30,7 @@ export function Peek(index: number) { return mod.GetVariable(mod.GlobalVariable(
 
 test('exported helpers, constants, enums, classes and interfaces are accepted beside the events', () => {
     const module = preparePortal(script, {});
-    assert.ok(!/^export (?!function createEvents|const (strings|level|map|settings|maps))/m.test(module), 'no stray export keywords');
+    assert.ok(!/^export (?!function createEvents|const (strings|level|map|settings|maps|propSizes))/m.test(module), 'no stray export keywords');
     assert.ok(module.includes('return { OnGameModeStarted, OnPlayerDeployed }'), 'only the On* functions are events');
 });
 

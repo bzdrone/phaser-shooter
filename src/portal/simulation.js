@@ -2,6 +2,7 @@ import { createWorldApi } from './api.js';
 import { CaptureSystem } from './capture.js';
 import { CombatSystem } from './combat.js';
 import { MCOMSystem } from './mcom.js';
+import { PropIndex, propFootprints } from './props.js';
 import { PortalHost } from './host.js';
 import { PortalUI } from './ui.js';
 import { World, vec } from './world.js';
@@ -18,9 +19,12 @@ const HUMAN_SPEED = 6; // m/s: an estimate of a Portal sprint, matching PORTAL_H
  * no navigation: soldiers walk in straight lines.
  */
 export class PortalSimulation {
-    constructor({ strings = {}, spatial, seed = 1, probe = false } = {}) {
+    constructor({ strings = {}, spatial, seed = 1, probe = false, propSizes = null } = {}) {
         this.world = new World();
         if (spatial) this.world.loadSpatial(spatial);
+        // Props (walls, crates, barriers): footprints from the model sizes, solid for movement and, when tall, for shots.
+        this.props = propFootprints(this.world.spatial, propSizes);
+        this.propIndex = new PropIndex(this.props);
         this.scores = new Map();
         this.targetScore = 0;
         this.timePaused = false;
@@ -306,7 +310,8 @@ export class PortalSimulation {
             const length = Math.hypot(this.input.x, this.input.z);
             if (length > 0) {
                 const step = (HUMAN_SPEED * dt) / Math.max(1, length);
-                player.position = { x: player.position.x + this.input.x * step, y: player.position.y, z: player.position.z + this.input.z * step };
+                const to = this.propIndex.move(player.position, { x: player.position.x + this.input.x * step, z: player.position.z + this.input.z * step });
+                player.position = { x: to.x, y: player.position.y, z: to.z };
             }
             return;
         }
@@ -326,7 +331,8 @@ export class PortalSimulation {
             return;
         }
         const step = Math.min(distance, speed * dt);
-        player.position = { x: player.position.x + (dx / distance) * step, y: player.position.y, z: player.position.z + (dz / distance) * step };
+        const to = this.propIndex.move(player.position, { x: player.position.x + (dx / distance) * step, z: player.position.z + (dz / distance) * step });
+        player.position = { x: to.x, y: player.position.y, z: to.z };
     }
 
     /** Pushes soldiers that are closer than SEPARATION apart, half the overlap each (a coincident pair splits along x). */

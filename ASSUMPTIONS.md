@@ -78,6 +78,19 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to the experience's human capacity (read from the export's `teamComposition`, else its per-team maximum, else 16), go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
 | A call that acts on an object that does not exist (such as `EnableHQ` for a missing sector) | does nothing, recorded in `host.warnings` | `api.js` | inferred (the Rush template does it) |
 
+## Props (walls, crates, barriers)
+
+Sizes come from the creator's own SDK models (`.glb` files, read by `tools/model-sizes.mjs` when the experience is prepared and an SDK is found); only the size is carried into the preview, never a model. No SDK, no props. Terrain and buildings of the base map are not in the map file, so only placed props exist.
+
+| Behaviour | Current guess | Where | Status |
+|---|---|---|---|
+| Footprint | the model's x by z size, centred on the object's position and turned by its `right` and `front` directions; a mirrored or off-centre model is drawn a little out of place | `props.js` | guess |
+| Which objects are props | any placed object with a model that is not a marker or a rules object (spawners, HQs, capture points, interact points, world icons, the combat area, effects) | `props.js` `isPropType` | guess |
+| Walkable | flat props (lower than 0.3 m) and names containing floor, road, street, pavement, carpet, rug, path, tile, ground, plane or deck; everything else is solid | `props.js` | guess (props are mostly impassable) |
+| Movement | soldiers cannot enter a solid prop (a 0.4 m radius counts) and slide along it one axis at a time; there is no pathfinding, so an AI soldier heading straight for a wall stays at it; a soldier already inside a prop can leave | `props.js` `move` | guess |
+| Cover | a prop at least 1 m tall stops shots and hides a soldier from enemies behind it (AI do not engage what they cannot see); lower props do not | `props.js`, `combat.js` | guess |
+| Drawing | solid props are filled pale stone with a brown edge, walkable ones are outlines; in the map view solid ones are filled grey | `world-view.js`, `map-view.js` | presentation |
+
 ## Script UI (widgets, buttons, input mode, interact points)
 
 The widget model is in `ui.js` and the drawing in `ui-arcade.js`; none of this was checked against the game.

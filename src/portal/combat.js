@@ -35,16 +35,21 @@ export class CombatSystem {
         for (const other of this.simulation.world.alivePlayers()) {
             if (other.team === soldier.team) continue;
             const d = distance(soldier.position, other.position);
-            if (d <= bestDistance) { best = other; bestDistance = d; }
+            if (d <= bestDistance && this.clearLine(soldier, other)) { best = other; bestDistance = d; }
         }
         return best;
     }
+
+    /** Whether no cover (a tall prop) is between two soldiers. */
+    clearLine(a, b) { return this.simulation.propIndex?.clear(a.position, b.position) ?? true; }
 
     /** A shot along the soldier's facing (`rotation.y`, 0 = +z). Only enemies within a metre of the line are in danger. */
     fireAlongFacing(soldier) {
         const yaw = soldier.rotation?.y ?? 0;
         const dir = { x: Math.sin(yaw), z: Math.cos(yaw) };
-        let target, along = this.weapon.range;
+        let target;
+        // A tall prop stops the shot where it stands.
+        let along = this.simulation.propIndex?.firstCover(soldier.position, { x: soldier.position.x + dir.x * this.weapon.range, z: soldier.position.z + dir.z * this.weapon.range }) ?? this.weapon.range;
         for (const other of this.simulation.world.alivePlayers()) {
             if (other.team === soldier.team) continue;
             const dx = other.position.x - soldier.position.x, dz = other.position.z - soldier.position.z;

@@ -97,7 +97,7 @@ async function restart() {
     simulation?.dispose();
     notesSignature = '';
     // Probe mode: a `mod` function the simulator lacks is recorded (see the script notes) and the script keeps running.
-    simulation = new PortalSimulation({ strings: prepared.strings, spatial: currentMap(), probe: true });
+    simulation = new PortalSimulation({ strings: prepared.strings, spatial: currentMap(), probe: true, propSizes: prepared.propSizes });
     simulation.host.captureRejections();
     simulation.load(prepared.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });

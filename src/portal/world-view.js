@@ -16,6 +16,8 @@ const SHOT_COLOR = [0, 5, 3];
 const image_box = (image, x, y, w, h, color) => { image.fillRect(x, y, w, h, color); image.fillRect(x + 1, y + 1, w - 2, h - 2, BLACK); image.fillRect(x + 2, y + 2, w - 4, h - 4, color); };
 const TRACER_STREAK = 6; // Arcade pixels (1.5 m) of trail behind a shot
 const LABEL = 1;
+const PROP_FILL = 13; // solid props: the palette's pale stone
+const PROP_EDGE = 14; // with a dark brown edge (also the outline of a walkable one)
 const BLACK = 15;
 
 // A capture flag: pole (1) and banner (8, recoloured to the owner).
@@ -131,6 +133,40 @@ export class WorldView {
         }
     }
 
+    /** A convex footprint filled with scanlines (props are boxes seen from above). */
+    fillConvex(corners, color, outline) {
+        const image = this.image;
+        const top = Math.max(0, Math.floor(Math.min(...corners.map(p => p.y)))), bottom = Math.min(this.height - 1, Math.ceil(Math.max(...corners.map(p => p.y))));
+        for (let y = top; y <= bottom; y++) {
+            const crossings = [];
+            for (let i = 0; i < corners.length; i++) {
+                const a = corners[i], b = corners[(i + 1) % corners.length];
+                if ((a.y <= y) !== (b.y <= y)) crossings.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x));
+            }
+            crossings.sort((p, q) => p - q);
+            for (let i = 0; i + 1 < crossings.length; i += 2) {
+                for (let x = Math.max(0, Math.ceil(crossings[i])); x <= Math.min(this.width - 1, Math.floor(crossings[i + 1])); x++) image.setPixel(x, y, color);
+            }
+        }
+        for (let i = 0; i < corners.length; i++) {
+            const a = corners[i], b = corners[(i + 1) % corners.length];
+            line(image, a.x, a.y, b.x, b.y, outline);
+        }
+    }
+
+    /** Props seen from above: walkable ones (floors, roads) as outlines on the ground, solid ones filled with a dark edge. */
+    drawProps(solid) {
+        const margin = 8 * PIXELS_PER_METRE; // metres of props beyond the view edge still get drawn
+        for (const prop of this.simulation.props ?? []) {
+            if (prop.blocks !== solid) continue;
+            const c = this.project(prop.center);
+            if (c.x < -margin || c.y < -margin || c.x > this.width + margin || c.y > this.height + margin) continue;
+            const corners = prop.corners.map(p => this.project(p));
+            if (solid) this.fillConvex(corners, PROP_FILL, PROP_EDGE);
+            else for (let i = 0; i < corners.length; i++) line(this.image, corners[i].x, corners[i].y, corners[(i + 1) % corners.length].x, corners[(i + 1) % corners.length].y, PROP_EDGE, 2);
+        }
+    }
+
     drawFlag(point, letter) {
         const image = this.image;
         const p = this.project(point.position);
@@ -166,6 +202,7 @@ export class WorldView {
         const combatArea = world.all('CombatArea')[0]?.CombatVolume?.points;
         if (combatArea) this.fillGround(combatArea.map(p => this.project(p)));
 
+        this.drawProps(false);
         for (const spawn of world.all('SpawnPoint')) {
             const p = this.project(spawn.position);
             image.setPixel(p.x, p.y, 11);
@@ -189,6 +226,7 @@ export class WorldView {
         }
         points.forEach((point, index) => this.drawFlag(point, String.fromCharCode(65 + index)));
         for (const mcom of world.all('MCOM')) this.drawMcom(mcom);
+        this.drawProps(true);
 
         for (const tracer of combat?.tracers ?? []) {
             const a = this.project(tracer.from), b = this.project(tracer.to);

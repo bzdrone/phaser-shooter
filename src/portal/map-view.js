@@ -122,6 +122,11 @@ export class MapView {
             fillPolygon(image, outline, GROUND);
             strokePolygon(image, outline, [120, 142, 156, 255], 3); // thick enough to survive the page scaling the 1920×1080 surface down
         }
+        for (const prop of this.simulation.props ?? []) {
+            const corners = prop.corners.map(p => this.project(p));
+            if (prop.blocks) fillPolygon(image, corners, [96, 116, 130, 255]);
+            else strokePolygon(image, corners, [60, 78, 90, 255], 1);
+        }
         for (const spawn of world.all('SpawnPoint')) {
             const p = this.project(spawn.position);
             image.fillRect(p.x - 1, p.y - 1, 2, 2, [78, 96, 108, 255]);

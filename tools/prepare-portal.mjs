@@ -6,15 +6,18 @@ import { stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { readExperienceMaps, readExperienceSettings } from '../src/portal/experience.js';
+import { isPropType } from '../src/portal/props.js';
 import { findExperienceFiles } from '../src/portal/project.js';
+import { readPropSizes } from './model-sizes.mjs';
 import { convertScenes, findSdk } from './sdk-convert.mjs';
 
 /**
  * @param {object} [options]
  * @param {object[]|null} [options.maps] every map of the experience, `{ id, map }`, for the page's map drop-down
  * @param {object|null} [options.settings] the few experience settings to carry along (see experience.js), or null for defaults
+ * @param {object|null} [options.propSizes] size in metres of each prop type (from the SDK's models), so the page can draw footprints
  */
-export function preparePortal(source, strings, spatial = null, { settings = null, maps = null } = {}) {
+export function preparePortal(source, strings, spatial = null, { settings = null, maps = null, propSizes = null } = {}) {
     const withoutModlib = source.replace(/^import \* as modlib from ['"]modlib['"];?\s*$/gm, '');
     if (/^\s*import\b/m.test(withoutModlib)) throw new Error('Only the modlib import is supported in this preview');
     const js = stripTypeScriptTypes(withoutModlib, { mode: 'transform' });
@@ -24,7 +27,7 @@ export function preparePortal(source, strings, spatial = null, { settings = null
     if (!events.length) throw new Error('Expected at least one exported event function, such as OnGameModeStarted');
     const body = js.replace(/^export (?=(?:async\s+)?(?:function|class|const|let|var|enum)\b)/gm, '');
     if (/^\s*export\b/m.test(body)) throw new Error('Only exported functions, classes and variables are supported (not export lists or default exports)');
-    return `// Generated trusted local preview. Do not publish.\nexport const strings = ${JSON.stringify(strings)};\nexport const map = ${JSON.stringify(spatial ?? null)};\nexport const settings = ${JSON.stringify(settings)};\nexport const maps = ${JSON.stringify(maps)};\nexport function createEvents(mod, modlib) {\n${body}\nreturn { ${events.join(', ')} };\n}\n`;
+    return `// Generated trusted local preview. Do not publish.\nexport const strings = ${JSON.stringify(strings)};\nexport const map = ${JSON.stringify(spatial ?? null)};\nexport const settings = ${JSON.stringify(settings)};\nexport const maps = ${JSON.stringify(maps)};\nexport const propSizes = ${JSON.stringify(propSizes)};\nexport function createEvents(mod, modlib) {\n${body}\nreturn { ${events.join(', ')} };\n}\n`;
 }
 
 const USAGE = `Usage:
@@ -91,7 +94,15 @@ async function main() {
             : 'No map: give a spatial file, or an --experience export that contains one.');
     }
     const strings = stringsFile ? JSON.parse(await readFile(stringsFile, 'utf8')) : {};
-    const generated = preparePortal(await readFile(script, 'utf8'), strings, spatial, { settings, maps: maps.length ? maps : null });
+    // Prop sizes come from the creator's own SDK models, when an SDK is found; without one the props are simply not drawn.
+    let propSizes = null;
+    const types = new Set([spatial, ...maps.map(entry => entry.map)].flatMap(map => (map?.Portal_Dynamic ?? []).map(entry => entry.type)).filter(isPropType));
+    const sdkForProps = findSdk({ explicit: value('--sdk') });
+    if (sdkForProps) {
+        propSizes = readPropSizes({ sdk: sdkForProps.root, types });
+        console.log(`Read the size of ${Object.keys(propSizes).length} prop type${Object.keys(propSizes).length === 1 ? '' : 's'} from the SDK's models at ${sdkForProps.root}.`);
+    } else console.log('Note: no Portal SDK found, so props (walls, crates, barriers) are not drawn. See PREPARING_EXPERIENCES.md for where the SDK is looked for.');
+    const generated = preparePortal(await readFile(script, 'utf8'), strings, spatial, { settings, maps: maps.length ? maps : null, propSizes });
     const out = fileURLToPath(new URL(`../local/portal-preview/${name}.js`, import.meta.url));
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, generated);
