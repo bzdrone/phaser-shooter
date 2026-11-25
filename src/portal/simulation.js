@@ -7,7 +7,7 @@ import { PortalUI } from './ui.js';
 import { World, vec } from './world.js';
 
 /** Metres per second for `mod.MoveSpeed` values (estimates, not measurements). */
-const MOVE_SPEED = { Walk: 2.5, Run: 5, Sprint: 7 };
+const MOVE_SPEED = { Walk: 2, Run: 4, Sprint: 6 };
 const ARRIVED = 3; // metres
 const SEPARATION = 0.8; // metres: soldiers closer than this are pushed apart rather than stacking on one spot
 const HUMAN_SPEED = 6; // m/s: an estimate of a Portal sprint, matching PORTAL_HUMAN_SPEED in the shooter

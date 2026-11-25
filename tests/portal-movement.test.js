@@ -37,12 +37,12 @@ test('a battlefield soldier walks to the nearest capture point its team does not
     const s = soldier(sim, 1, 0);
     s.behavior = { kind: 'battlefield' };
     const [near, far] = sim.world.all('CapturePoint');
-    await sim.step(10);
+    await sim.step(13);
     assert.ok(Math.abs(s.position.x - 50) < 10, `at ${s.position.x}`); // on the near point, capturing
     assert.equal(near.owner, sim.world.team(0));
     await sim.step(10);
     assert.equal(near.owner, sim.world.team(1));
-    await sim.step(30);
+    await sim.step(42);
     assert.ok(Math.abs(s.position.x - 200) < 10, `then at ${s.position.x}`); // moved on to the far point
     assert.equal(far.owner, sim.world.team(0));
     sim.dispose();
@@ -68,7 +68,7 @@ test('soldiers have a velocity and face their movement, or the enemy they are sh
     const s = soldier(sim, 1, 0);
     s.behavior = { kind: 'moveTo', position: { x: 0, y: 0, z: 100 } };
     await sim.step(1);
-    assert.ok(Math.abs(s.velocity.z - 5) < 1e-6 && Math.abs(s.velocity.x) < 1e-6);
+    assert.ok(Math.abs(s.velocity.z - 4) < 1e-6 && Math.abs(s.velocity.x) < 1e-6);
     assert.ok(Math.abs(s.rotation.y) < 1e-6); // facing +z
     const api = createWorldApi(sim.world, sim);
     assert.equal(api.GetSoldierState(s, 'GetLinearVelocity'), s.velocity);

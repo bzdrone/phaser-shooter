@@ -21,7 +21,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class CombatSystem {
     /** @param {object} simulation provides `world`, `human`, `firing`, `damage(victim, amount, attacker)` and `random()` */
-    constructor(simulation, { weapon = RIFLE, engageRange = 45, tracerSeconds = 0.18 } = {}) {
+    constructor(simulation, { weapon = RIFLE, engageRange = 30, tracerSeconds = 0.18 } = {}) {
         this.simulation = simulation;
         this.weapon = weapon;
         this.engageRange = engageRange;

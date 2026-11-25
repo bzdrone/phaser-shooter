@@ -55,7 +55,7 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
-| `mod.MoveSpeed` speeds | walk 2.5, run 5, sprint 7 m/s; default run | `simulation.js` | guess |
+| `mod.MoveSpeed` speeds | walk 2, run 4, sprint 6 m/s (the same as the controlled soldier); default run | `simulation.js` | guess |
 | The controlled soldier's speed | 6 m/s, between run and sprint | `simulation.js` | guess |
 | Pathing | straight lines, no terrain, no walls, no navigation | `simulation.js` `moveSoldier` | limitation |
 | Arrival | within 3 m of a move order succeeds; a defend order holds within its max distance (at least 3 m) | `simulation.js` | guess |
@@ -71,7 +71,7 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Maps from Godot scenes | converted by the creator's own Portal SDK (`code/gdconverter`), so they are what the SDK produces; this project reads the result and ships none of that code. Windows only; the SDK is looked for as a folder named PortalSDK… at a drive root, in the home folder or in Documents, or via `--sdk` / `PORTAL_SDK` | `tools/sdk-convert.mjs` | inferred (checked against one scene and its shipped map: 486 of 487 objects identical) |
 | Settings from the export | only the maps, team sizes and the name are used (the script is the same for every map in the rotation; a map the script does not suit may misbehave); AI capacity, factions, scoreboard type and the other mutators are ignored | `experience.js` | limitation |
 | Soldier health | 100 | `world.js` | guess |
-| AI engagement | stops and fights the nearest enemy within 45 m | `combat.js` | guess |
+| AI engagement | stops and fights the nearest enemy within 30 m (so everything that shoots is inside the default 80 × 45 m view) | `combat.js` | guess |
 | Line of sight, cover, recoil, projectile travel | not simulated | `combat.js` | limitation |
 | The controlled soldier's shot | auto-aims at the nearest enemy in range; with none, fires along its facing and hits only what is within 1 m of the line | `combat.js` | guess |
 | `AISetTarget`, vehicles, equipment | not simulated | `api.js` | limitation |

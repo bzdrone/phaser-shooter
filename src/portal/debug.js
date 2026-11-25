@@ -7,7 +7,7 @@ const letter = index => String.fromCharCode(65 + index);
 
 /**
  * Things the controlled soldier can teleport to, each with its distance in metres from the soldier, nearest first.
- * @returns {{points: object[], hqs: object[], players: object[]}}
+ * @returns {{points: object[], hqs: object[], players: object[], interacts: object[]}}
  */
 export function teleportTargets(simulation) {
     const { world, human } = simulation;
@@ -26,7 +26,12 @@ export function teleportTargets(simulation) {
         kind: 'player', label: player.name, object: player, position: player.position, team: player.team.id, ai: player.ai,
         health: Math.max(0, Math.round(player.health)), distance: distance(from, player.position),
     })).sort(byDistance);
-    return { points, hqs, players };
+    // Interact points (a shop, say), named by the map's own name for them (the part after the last slash), else by ObjId.
+    const interacts = world.all('InteractPoint').filter(point => point.position).map(point => ({
+        kind: 'interact', label: String(point.name ?? '').split('/').pop() || `Interact ${point.id}`, object: point, position: point.position,
+        team: 0, enabled: point.enabled !== false, distance: distance(from, point.position),
+    })).sort(byDistance);
+    return { points, hqs, players, interacts };
 }
 
 /** How far from a player the soldier lands (a few metres south-west, so it does not stand on top of them). */

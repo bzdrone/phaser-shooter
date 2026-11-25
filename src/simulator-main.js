@@ -11,7 +11,7 @@ import { WorldView, ZOOM_SIZES } from './portal/world-view.js';
 
 const $ = id => document.getElementById(id);
 const SPEEDS = [1, 4, 16, 64];
-const DEFAULT_ZOOM = 2; // 240×135 view pixels, 60×34 m
+const DEFAULT_ZOOM = 3; // 320×180 view pixels, 80×45 m: the whole range the AI engages from (30 m) is on screen
 let prepared, simulation, worldView, mapView, hud, game;
 let paused = false;
 let overview = false;
@@ -212,19 +212,20 @@ class MapScene extends Phaser.Scene {
 
 // Debug panel: teleport targets nearest first. Rows are rebuilt a few times a second, so they act on pointer down and are
 // looked up again by identity at that moment (the order changes as soldiers move).
-const TARGET_LISTS = { point: 'debug-points', hq: 'debug-hqs', player: 'debug-players' };
+const TARGET_LISTS = { point: 'debug-points', hq: 'debug-hqs', interact: 'debug-interacts', player: 'debug-players' };
 function detailOf(target) {
     if (target.kind === 'point') {
         const owner = ['neutral', 'blue', 'red'][target.team];
         return `${Math.round(target.distance)} m · ${owner}${target.team === 0 && target.progress > 0 ? ` ${Math.round(target.progress * 100)}% ${['', 'blue', 'red'][target.progressTeam]}` : ''}`;
     }
     if (target.kind === 'player') return `${Math.round(target.distance)} m · ${target.health} HP${target.ai ? '' : ' · human'}`;
+    if (target.kind === 'interact') return `${Math.round(target.distance)} m${target.enabled ? '' : ' · off'}`;
     return `${Math.round(target.distance)} m`;
 }
 function renderDebug() {
     if (!simulation) return;
     const targets = teleportTargets(simulation);
-    const lists = { point: targets.points, hq: targets.hqs, player: targets.players };
+    const lists = { point: targets.points, hq: targets.hqs, interact: targets.interacts, player: targets.players };
     for (const [kind, id] of Object.entries(TARGET_LISTS)) {
         const items = lists[kind].map(target => {
             const item = document.createElement('li');
@@ -255,8 +256,8 @@ function renderDebug() {
 function activateTarget(button) {
     if (!simulation || !button?.dataset.kind) return;
     const { kind, id } = button.dataset;
-    const target = (kind === 'point' ? teleportTargets(simulation).points : kind === 'hq' ? teleportTargets(simulation).hqs
-        : teleportTargets(simulation).players).find(t => String(t.object.id) === id);
+    const all = teleportTargets(simulation);
+    const target = ({ point: all.points, hq: all.hqs, interact: all.interacts, player: all.players }[kind]).find(t => String(t.object.id) === id);
     if (!target) return;
     if (!teleportTo(simulation, target)) $('status').textContent = 'Cannot teleport while down: use Respawn me';
     game.canvas.focus();

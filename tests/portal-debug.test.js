@@ -133,3 +133,19 @@ test('teleporting to a ground position moves the controlled soldier there, only 
     assert.equal(teleportToPosition(sim, { x: 0, z: 0 }), false);
     assert.equal(teleportToPosition({}, { x: 0, z: 0 }), false);
 });
+
+test('interact points are teleport targets, named by the map, nearest first, with whether they are enabled', async () => {
+    const { PortalSimulation } = await import('../src/portal/simulation.js');
+    const sim = new PortalSimulation({ spatial: { Portal_Dynamic: [
+        { type: 'InteractPoint', name: 'CashRegister_02/InteractPoint_Shop', ObjId: 1, position: { x: 10, y: 0, z: 0 } },
+        { type: 'InteractPoint', name: 'Test', ObjId: 66, position: { x: 100, y: 0, z: 0 } }] } });
+    sim.human = sim.addSoldier({ team: 1, ai: false, name: 'You' });
+    sim.human.alive = true;
+    sim.human.position = { x: 0, y: 0, z: 0 };
+    sim.world.find('InteractPoint', 66).enabled = false;
+    const { interacts } = teleportTargets(sim);
+    assert.deepEqual(interacts.map(t => [t.label, t.enabled]), [['InteractPoint_Shop', true], ['Test', false]]);
+    assert.equal(teleportTo(sim, interacts[0]), true);
+    assert.equal(sim.nearbyInteractPoint(sim.human)?.id, 1);
+    sim.dispose();
+});
