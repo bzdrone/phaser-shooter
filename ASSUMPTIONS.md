@@ -25,6 +25,8 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | A variable that was never set | reads as 0 | `core-api.js` | guess |
 | Reading the position or rotation of a missing object (for example `ClosestPlayerTo` for a team with nobody alive) | origin, recorded in `host.warnings` | `api.js` | guess |
 | `AllPlayers` | includes soldiers that are not deployed | `world.js`, `api.js` | guess |
+| Looking up a UI widget that does not exist (yet) | returns a detached widget, so later updates do nothing; recorded in `host.warnings` | `ui.js`, `simulation.js` | guess |
+| Array helpers and `CountOf` on a variable that was never set (reads as 0) | treated as an empty array | `modlib.js`, `core-api.js` | guess |
 | Many `mod` calls (sound, music, scoreboard, vehicles, equipment, damage factors, `AIForceFire`) | accepted and ignored | `api.js` `ACCEPTED_AND_IGNORED` | limitation |
 
 ## Objectives and deployment
@@ -37,6 +39,7 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Which HQ a team uses and where it spawns | the HQ whose ObjId equals the team id, at its first infantry spawn | `simulation.js` `spawnPosition` | inferred |
 | Where a soldier deploys | a random infantry spawn of a capture point its team owns, else the HQ | `simulation.js` `deployPosition` | guess |
 | Respawn delay | a few seconds (5 s) | `simulation.js` | guess |
+| `mod.UndeployPlayer` on an AI soldier | it leaves the game, and the script's own top-up spawns a replacement (a human returns to the deploy screen) | `simulation.js` `undeploy` | inferred (from the Breakthrough template, which undeploys misplaced AI and counts `AllPlayers`) |
 | AI spawned from a spawner with `AISetUnspawnOnDead` | leaves the game after the spawner's unspawn delay (3 s default); otherwise AI redeploy like players | `simulation.js` `cleanUpDead` | guess (the SDK's description is interpreted) |
 
 ## Movement
@@ -67,5 +70,5 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
 | Scale of the gameplay view | 4 px per metre; soldier sprites reused from the deathmatch | `world-view.js` | guess (a presentation choice) |
-| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in | `hud.js` | limitation |
+| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in; tickets mean nothing in a mode that does not use them (Breakthrough) | `hud.js` | limitation |
 | Portal UI layout conventions | 1920×1080 reference, inward edge offsets, bitmap font, flat blur | `ui.js` | guess (see PLAN.md) |

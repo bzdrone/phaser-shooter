@@ -12,7 +12,7 @@ const vector = (x = 0, y = 0, z = 0) => ({ x, y, z });
 const rgb = (v, alpha = 1) => [v.x * 255, v.y * 255, v.z * 255, Math.max(0, Math.min(1, alpha)) * 255];
 
 export class PortalUI {
-    constructor({ width = 1920, height = 1080, messageText = String, receiver = () => true } = {}) {
+    constructor({ width = 1920, height = 1080, messageText = String, receiver = () => true, lenient = false, warn = () => {} } = {}) {
         this.surface = new RgbaImage(width, height);
         this.messageText = messageText;
         this.receiver = receiver;
@@ -25,8 +25,12 @@ export class PortalUI {
             AddUIContainer: (...args) => this.add('container', args),
             FindUIWidgetWithName: (name, parent = this.root) => {
                 const widget = this.widgets.find(w => w.name === name && this.descends(w, parent));
-                if (!widget) throw new Error(`UI widget not found: ${name}`);
-                return widget;
+                if (widget) return widget;
+                // Lenient lookups (the simulated match) return a detached widget that nothing draws, so a rule that updates its UI
+                // before the UI is created does nothing instead of failing. (Assumption: the real game tolerates this.)
+                if (!lenient) throw new Error(`UI widget not found: ${name}`);
+                warn(`mod.FindUIWidgetWithName: no widget named ${name}; using a detached one`);
+                return { name, type: 'missing', parent: undefined, detached: true };
             },
             DeleteUIWidget: widget => {
                 this.widgets = this.widgets.filter(w => w !== widget && !this.descends(w, widget));

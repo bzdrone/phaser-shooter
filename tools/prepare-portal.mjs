@@ -25,13 +25,16 @@ export function preparePortal(source, strings, spatial = null, { rawMap = false 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
     const rawMap = args.includes('--map');
-    // A full experience map is written to conquest.js so it cannot overwrite a prepared arena mod (mod.js).
-    const out = fileURLToPath(new URL(`../local/portal-preview/${rawMap ? 'conquest' : 'mod'}.js`, import.meta.url));
-    const [script, stringsFile, spatialFile] = args.filter(arg => arg !== '--map');
-    if (!script || !stringsFile) throw new Error('Usage: node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> [spatial.json] [--map] (--map: the spatial file is a full experience map with capture points and HQs, not an Arcade converter arena)');
+    const nameAt = args.indexOf('--name');
+    const name = nameAt >= 0 ? args[nameAt + 1] : 'conquest';
+    if (!/^[a-z0-9-]+$/.test(name)) throw new Error('--name must be lowercase letters, digits and hyphens');
+    // A full experience map is written to <name>.js (default conquest) so it cannot overwrite a prepared arena mod (mod.js).
+    const out = fileURLToPath(new URL(`../local/portal-preview/${rawMap ? name : 'mod'}.js`, import.meta.url));
+    const [script, stringsFile, spatialFile] = args.filter((arg, i) => arg !== '--map' && arg !== '--name' && (nameAt < 0 || i !== nameAt + 1));
+    if (!script || !stringsFile) throw new Error('Usage: node tools/prepare-portal.mjs <trusted-script.ts> <strings.json> [spatial.json] [--map] [--name <name>] (--name: the output is local/portal-preview/<name>.js, so several experiences can be prepared; --map: the spatial file is a full experience map with capture points and HQs, not an Arcade converter arena)');
     const generated = preparePortal(await readFile(script, 'utf8'), JSON.parse(await readFile(stringsFile, 'utf8')),
         spatialFile ? JSON.parse(await readFile(spatialFile, 'utf8')) : null, { rawMap });
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, generated);
-    console.log(`Prepared ${path.relative(process.cwd(), out)}. Open ${rawMap ? '/conquest.html' : '/portal.html'} with the development server.`);
+    console.log(`Prepared ${path.relative(process.cwd(), out)}. Open ${rawMap ? `/conquest.html${name === 'conquest' ? '' : `?experience=${name}`}` : '/portal.html'} with the development server.`);
 }

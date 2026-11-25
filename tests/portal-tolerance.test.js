@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PortalSimulation } from '../src/portal/simulation.js';
+import { PortalUI } from '../src/portal/ui.js';
+
+const spatial = {
+    Portal_Dynamic: [
+        { type: 'SpawnPoint', id: 'hq1/s', position: { x: 0, y: 0, z: 0 } },
+        { type: 'HQ_PlayerSpawner', id: 'hq1', ObjId: 1, position: { x: 0, y: 0, z: 0 }, InfantrySpawns: ['hq1/s'], linked: ['InfantrySpawns'] },
+    ],
+    Static: [],
+};
+
+async function create(events = {}) {
+    const sim = new PortalSimulation({ spatial });
+    const log = [];
+    sim.host.load(() => ({
+        OnPlayerUndeploy: p => log.push(['undeploy', p.name]),
+        OnPlayerLeaveGame: id => log.push(['left', id]),
+        ...events,
+    }));
+    await sim.start();
+    return { sim, log };
+}
+
+test('undeploying an AI soldier removes it from the game, while a human stays and can redeploy', async () => {
+    const { sim, log } = await create();
+    const bot = sim.addSoldier({ team: 1, name: 'bot' }), you = sim.addSoldier({ team: 1, ai: false, name: 'you' });
+    bot.alive = you.alive = true;
+    sim.undeploy(bot);
+    sim.undeploy(you);
+    await sim.step(0.1);
+    assert.ok(!sim.world.players.includes(bot));
+    assert.ok(sim.world.players.includes(you) && !you.alive);
+    assert.deepEqual(log.filter(e => e[1] === 'bot' || e[0] === 'left').map(e => e[0]), ['undeploy', 'left']);
+    sim.dispose();
+});
+
+test('looking up a UI widget that does not exist yet is tolerated in a match and recorded, but strict elsewhere', async () => {
+    const { sim } = await create();
+    const widget = sim.host.mod.FindUIWidgetWithName('Time');
+    sim.host.mod.SetUITextLabel(widget, 'x'); // does not throw, draws nothing
+    assert.equal(sim.ui.widgets.length, 0);
+    assert.match(sim.host.warnings.at(-1), /Time/);
+    assert.throws(() => new PortalUI().api.FindUIWidgetWithName('Time'), /not found/);
+    sim.dispose();
+});
+
+test('array helpers treat a variable that was never set (reads as 0) as an empty array', async () => {
+    const { sim } = await create();
+    const { modlib, mod } = sim.host;
+    const unset = mod.GetVariable(mod.GlobalVariable(7));
+    assert.equal(unset, 0);
+    assert.equal(modlib.IsTrueForAll(unset, () => false), true);
+    assert.equal(modlib.IsTrueForAny(unset, () => true), false);
+    assert.deepEqual(modlib.FilteredArray(unset, () => true), []);
+    assert.equal(mod.CountOf(unset), 0);
+    assert.equal(mod.ValueInArray(unset, 0), undefined);
+    sim.dispose();
+});

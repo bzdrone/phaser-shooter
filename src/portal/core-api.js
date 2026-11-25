@@ -77,8 +77,8 @@ export function createCoreApi({ strings = {}, random = seededRandom() } = {}) {
         // arrays
         EmptyArray: () => [],
         AppendToArray: (array, value) => [...array, value],
-        CountOf: array => array.length,
-        ValueInArray: (array, index) => array[index],
+        CountOf: array => (Array.isArray(array) ? array.length : 0),
+        ValueInArray: (array, index) => (Array.isArray(array) ? array[index] : undefined),
         RandomValueInArray: array => array[Math.floor(random() * array.length)],
         RandomizedArray: array => {
             const out = array.slice();

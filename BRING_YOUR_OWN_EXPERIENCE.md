@@ -27,7 +27,7 @@ node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --ma
 npm run dev
 ```
 
-Open the match page at the address Vite prints (the README names the page). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. Run it again whenever the script or map changes, then reload the page.
+To keep several experiences side by side, add `--name <name>`; the page then opens with `?experience=<name>` after its address. Open the match page at the address Vite prints (the README names the page). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. Run it again whenever the script or map changes, then reload the page.
 
 ## Trust
 

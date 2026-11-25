@@ -80,7 +80,7 @@ class MapScene extends Phaser.Scene {
         });
         this.input.on('wheel', hideMapMenu);
         this.input.keyboard.on('keydown-ESC', hideMapMenu);
-        this.input.keyboard.on('keydown-ZERO', () => mapView.resetView());
+        this.input.keyboard.on('keydown-ZERO', () => resetView());
         simulation.ui.dirty = true;
         const canvas = this.game.canvas;
         canvas.tabIndex = 0;
@@ -196,16 +196,25 @@ function openMapMenu(spot, clientX, clientY) {
     menu.style.top = `${Math.min(clientY, window.innerHeight - menu.offsetHeight - 8)}px`;
 }
 function toggleOverview() { overview = !overview; hideMapMenu(); refresh(); }
-function zoom(step) {
-    zoomIndex = Math.max(0, Math.min(ZOOM_SIZES.length - 1, zoomIndex + step));
+function setZoom(index) {
+    zoomIndex = Math.max(0, Math.min(ZOOM_SIZES.length - 1, index));
     worldView.resize(...ZOOM_SIZES[zoomIndex]);
     game.scene.getScene('portal-map').makeWorldRenderer();
     refresh();
 }
+function zoom(step) { setZoom(zoomIndex + step); }
+/** Back to real time and the default zoom in both views (pause and the current view are left alone). */
+function resetView() {
+    speedIndex = 0;
+    mapView.resetView();
+    setZoom(DEFAULT_ZOOM);
+}
 
 try {
     // An explicit, locally prepared trusted artifact, excluded from production builds.
-    const url = '/__portal-preview/conquest.js';
+    const requested = new URLSearchParams(location.search).get('experience') ?? 'conquest';
+    if (!/^[a-z0-9-]+$/.test(requested)) throw new Error('the experience name must be lowercase letters, digits and hyphens');
+    const url = `/__portal-preview/${requested}.js`;
     prepared = await import(/* @vite-ignore */ url);
     if (!prepared.map) throw new Error('the prepared module has no map; prepare it with --map');
     await restart();
@@ -215,6 +224,7 @@ try {
     $('restart').onclick = () => restart().catch(error => { $('status').textContent = error.message; });
     $('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; refresh(); };
     $('slower').onclick = () => { speedIndex = Math.max(0, speedIndex - 1); refresh(); };
+    $('reset').onclick = () => { resetView(); game.canvas.focus(); };
     $('faster').onclick = () => { speedIndex = Math.min(SPEEDS.length - 1, speedIndex + 1); refresh(); };
     $('overview').onclick = toggleOverview;
     $('zoom-in').onclick = () => zoom(-1);

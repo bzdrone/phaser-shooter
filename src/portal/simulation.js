@@ -32,7 +32,8 @@ export class PortalSimulation {
         this.firing = false; // the controlled soldier shoots the nearest enemy in range while true
         this.respawnDelay = 5; // seconds before a dead soldier redeploys (assumption: Portal's default is a few seconds)
 
-        this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true });
+        this.ui = new PortalUI({ messageText: message => this.host.core.messageText(message), receiver: () => true, lenient: true,
+            warn: text => this.host.warnings.push(text) });
         this.capture = new CaptureSystem(this.world, (name, ...args) => this.fire(name, ...args));
         this.combat = new CombatSystem(this);
         this.host = new PortalHost({ strings, seed, probe, families: [this.ui.api, createWorldApi(this.world, this)] });
@@ -94,9 +95,19 @@ export class PortalSimulation {
 
     // actions used by the mod API
     requestBot(spawner, options) { this.botRequests.push({ spawner, ...options }); }
+    /**
+     * `mod.UndeployPlayer`. A human goes back to the deploy screen. An AI soldier has none, so it leaves the game and the
+     * script's own AI top-up spawns a replacement: Breakthrough undeploys AI that spawned out of place and counts `AllPlayers`
+     * to decide when to spawn more. (Inferred from that script; not observed.)
+     */
     undeploy(player) {
         if (!player.alive) return;
         player.alive = false;
+        if (player.ai) {
+            this.world.removePlayer(player);
+            this.fire('OnPlayerUndeploy', player).then(() => this.fire('OnPlayerLeaveGame', player.id));
+            return;
+        }
         this.fire('OnPlayerUndeploy', player);
     }
     damage(player, amount, giver = player) {

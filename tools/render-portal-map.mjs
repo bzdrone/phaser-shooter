@@ -1,7 +1,7 @@
 // Headless snapshot of a simulated match: runs the locally prepared full-map module and writes a 1920×1080 PNG of the
 // view that follows the controlled soldier (scaled up by a whole factor, as the page does) or, with --overview, of the whole
 // map, with the Portal UI composited over it. Useful where no browser is available.
-// Usage: node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-nearest-fight]
+// Usage: node tools/render-portal-map.mjs [seconds] [out.png] [--overview] [--follow-nearest-fight] [--experience=<name>]
 //   --follow-nearest-fight  move the controlled soldier to the nearest enemy first, so the snapshot shows combat
 //   Prepare first: node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map
 // Executes the prepared script's JavaScript: only use scripts you trust.
@@ -69,7 +69,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const [secondsArg, fileArg] = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
     const seconds = Number(secondsArg ?? 120);
     const outFile = fileArg ?? fileURLToPath(new URL('../local/portal-preview/map.png', import.meta.url));
-    const module = await import(new URL('../local/portal-preview/conquest.js', import.meta.url));
+    const named = process.argv.find(arg => arg.startsWith('--experience='))?.slice(13) ?? 'conquest';
+    if (!/^[a-z0-9-]+$/.test(named)) throw new Error('The experience name must be lowercase letters, digits and hyphens');
+    const module = await import(new URL(`../local/portal-preview/${named}.js`, import.meta.url));
     if (!module.map) throw new Error('The prepared module has no map; prepare it with --map');
     const simulation = new PortalSimulation({ strings: module.strings, spatial: module.map });
     simulation.host.captureRejections();

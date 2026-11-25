@@ -17,6 +17,10 @@ export class SimpleConditionState {
     update(state) { return Boolean(state); }
 }
 
+// A variable that was never set reads as 0 (an assumption), so a script that reads an array variable before setting it hands
+// the helpers a non-array; treat that as an empty array.
+const list = value => (Array.isArray(value) ? value : []);
+
 export function createModlib(scheduler) {
     const global = [];
     const simple = new SimpleConditionState();
@@ -37,12 +41,12 @@ export function createModlib(scheduler) {
         getGlobalCondition: n => stateFor(global, n),
 
         And: (...conditions) => conditions.every(Boolean),
-        ConvertArray: array => array.slice(),
-        FilteredArray: (array, condition) => array.filter(element => condition(element)),
-        IsTrueForAll: (array, condition) => array.every(element => condition(element)),
-        IsTrueForAny: (array, condition) => array.some(element => condition(element)),
-        IndexOfFirstTrue: (array, condition) => array.findIndex(element => condition(element)),
-        SortedArray: (array, compare) => array.slice().sort(compare),
+        ConvertArray: array => list(array).slice(),
+        FilteredArray: (array, condition) => list(array).filter(element => condition(element)),
+        IsTrueForAll: (array, condition) => list(array).every(element => condition(element)),
+        IsTrueForAny: (array, condition) => list(array).some(element => condition(element)),
+        IndexOfFirstTrue: (array, condition) => list(array).findIndex(element => condition(element)),
+        SortedArray: (array, compare) => list(array).slice().sort(compare),
 
         /** Waits up to `delay` seconds, returning early once `condition()` holds (polled every 0.1 s). */
         async WaitUntil(delay, condition) {
