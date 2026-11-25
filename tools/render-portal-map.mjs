@@ -70,7 +70,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const [secondsArg, fileArg] = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
     const seconds = Number(secondsArg ?? 120);
     const outFile = fileArg ?? fileURLToPath(new URL('../local/portal-preview/map.png', import.meta.url));
-    const named = process.argv.find(arg => arg.startsWith('--experience='))?.slice(13) ?? 'conquest';
+    const named = process.argv.find(arg => arg.startsWith('--experience='))?.slice(13) ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(named)) throw new Error('The experience name must be lowercase letters, digits and hyphens');
     const module = await import(new URL(`../local/portal-preview/${named}.js`, import.meta.url));
     if (!module.map) throw new Error('The prepared module has no map; prepare it with --map');

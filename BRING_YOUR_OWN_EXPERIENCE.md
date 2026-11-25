@@ -27,12 +27,23 @@ node tools/prepare-portal.mjs <script.ts> <strings.json> --map --experience <you
 npm run dev
 ```
 
-Open the match page at the address Vite prints (the README names the page). Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. The script and strings stay separate files so you can edit and debug them: run the command again after each change (the export is read each time), then reload the page.
+Open `/simulator.html` at the address Vite prints. Preparation writes a module into the ignored `local/portal-preview/` folder and leaves your inputs untouched. The script and strings stay separate files so you can edit and debug them: run the command again after each change (the export is read each time), then reload the page.
 
 - **Without an export,** give a spatial file instead: `node tools/prepare-portal.mjs <script.ts> <strings.json> <map.spatial.json> --map`. Team sizes then default to 16 a side.
 - **Several maps:** if the export lists several maps in its rotation, the page shows a **Map** drop-down (`map=<n>` in the address picks the one to start with).
-- **Several experiences:** add `--name <name>`; the page then opens with `?experience=<name>` after its address.
+- **Several experiences:** add `--name <name>`; the page then opens with `?experience=<name>` after its address (the default name is `experience`).
 - **No AI spawners:** an experience that does not spawn its own AI expects people on the teams, so the page fills each team with simulated players (the size from the export, else 16; add `players=<n>` to the page address to change it, up to 64).
+
+## The simulator page
+
+The page follows your soldier from above (the **shooter view**) with your script's own UI drawn over it, plus a stand-in for the game's team-ticket HUD and your health. **Map view** (or **M**) shows the whole map; there the mouse wheel zooms, dragging pans, **0** or **Reset** restores real-time speed and the default zoom, and a right click offers **Teleport here**.
+
+- **Move and fight:** **WASD** or the arrow keys move you (about 6 m/s). Hold **Space** or **J** to shoot: the nearest enemy within 60 m is auto-aimed, and with none in range you fire along the way you face.
+- **Time:** Pause, Slower and Faster (×1 to ×64), and Restart.
+- **Zoom:** **Z** / **X**, the mouse wheel or the buttons in the shooter view.
+- **Debug panel:** teleport to a capture point, an HQ or next to another soldier (each list nearest first), and **Respawn me** and **Heal me**.
+
+There is no terrain: the map is the experience's objects drawn as markers on the combat area's floor, and soldiers walk straight lines. These are developer conveniences, not Portal behaviour.
 
 ## Script notes
 

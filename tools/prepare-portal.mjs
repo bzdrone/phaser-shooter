@@ -32,9 +32,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const flag = name => args.includes(name);
     const value = name => { const at = args.indexOf(name); return at >= 0 ? args[at + 1] : undefined; };
     const rawMap = flag('--map');
-    const name = value('--name') ?? 'conquest';
+    const name = value('--name') ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('--name must be lowercase letters, digits and hyphens');
-    // A full experience map is written to <name>.js (default conquest) so it cannot overwrite a prepared arena mod (mod.js).
+    // A full experience map is written to <name>.js (default experience) so it cannot overwrite a prepared arena mod (mod.js).
     const out = fileURLToPath(new URL(`../local/portal-preview/${rawMap ? name : 'mod'}.js`, import.meta.url));
     const valueIndexes = new Set(['--name', '--experience'].map(f => args.indexOf(f) + 1).filter(i => i > 0));
     const [script, stringsFile, spatialFile] = args.filter((arg, i) => !arg.startsWith('--') && !valueIndexes.has(i));
@@ -53,5 +53,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         { rawMap, settings, maps: maps.length ? maps : null });
     await mkdir(path.dirname(out), { recursive: true });
     await writeFile(out, generated);
-    console.log(`Prepared ${path.relative(process.cwd(), out)}. Open ${rawMap ? `/conquest.html${name === 'conquest' ? '' : `?experience=${name}`}` : '/portal.html'} with the development server.`);
+    console.log(`Prepared ${path.relative(process.cwd(), out)}. Open ${rawMap ? `/simulator.html${name === 'experience' ? '' : `?experience=${name}`}` : '/portal.html'} with the development server.`);
 }

@@ -283,7 +283,7 @@ function resetView() {
 
 try {
     // An explicit, locally prepared trusted artifact, excluded from production builds.
-    const requested = new URLSearchParams(location.search).get('experience') ?? 'conquest';
+    const requested = new URLSearchParams(location.search).get('experience') ?? 'experience';
     if (!/^[a-z0-9-]+$/.test(requested)) throw new Error('the experience name must be lowercase letters, digits and hyphens');
     const url = `/__portal-preview/${requested}.js`;
     try { prepared = await import(/* @vite-ignore */ url); }
@@ -311,7 +311,7 @@ try {
     installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {
-    $('status').textContent = `Unavailable: ${error.message}. Prepare a trusted script with tools/prepare-portal.mjs --map first (see README.md).`;
+    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first with tools/prepare-portal.mjs (see BRING_YOUR_OWN_EXPERIENCE.md).`;
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     $('debug').hidden = true;
 }

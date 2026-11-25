@@ -1,0 +1,52 @@
+# Scope
+
+What this project does, what it does not, and how we decide what to add. The Portal simulator is the part with the most to decide; the shooter and the pizza demo are small by design.
+
+## The promise
+
+Run **your TypeScript experience script** on **your map** with simulated players, so you can check its **rules, scoring, UI flow and logic** quickly while you debug. It is a stand-in for the real game, not a replacement: it makes no claim about balance, feel or exact behaviour. Where it guesses, [ASSUMPTIONS.md](ASSUMPTIONS.md) says so.
+
+You bring your own script, strings and experience export. The repository ships none of them and none of the Portal SDK. Converting a block-built experience to TypeScript is a separate tool ([portal-rules](https://github.com/bzdrone/portal-rules)), not part of this project.
+
+## What is supported
+
+Tested, and listed in ASSUMPTIONS.md with its status:
+
+- Events, `Ongoing` rules, handlers that wait, variables, arrays, math, messages, `modlib` helpers
+- UI text and containers, with parent-relative layout, anchors, depth, visibility and alpha
+- Teams, soldiers, AI spawners and scripted AI orders, deploy, death, kills and scoring, ending a match
+- Capture points, MCOMs, sectors and HQs, read from your map
+- Simulated players for experiences that expect people on the teams, with team sizes and maps read from your experience export
+- A **Script notes** panel that tells you what your script touched that the simulator does not really do
+
+## Best effort
+
+Accepted and ignored, and shown in Script notes so you can see them: sound, music, VFX, world icons, scoreboard, equipment, AI aim toggles, and similar presentation calls. If your script's logic depends on one of these, the simulation will not match the game there.
+
+## Added when real scripts need it
+
+A `mod` function is added only when both hold:
+
+1. **Evidence:** real experience scripts call it. We count calls across example and user scripts; the most frequent come first.
+2. **It matters to logic:** its return value is used, or it changes game state a script can observe. Purely cosmetic calls stay ignored.
+
+The current candidates, from the SDK's own examples: UI buttons, object movement and transforms, spawn mode, and player movement multipliers.
+
+## Out of scope
+
+- Real Battlefield terrain, navigation, physics, vehicles and aircraft
+- Audio, networking and anti-cheat
+- Balance, weapon feel and exact combat numbers (combat is a simple stand-in)
+- Exact visual parity with Portal's UI (fonts, blur and scaling are approximations)
+- Running blocks natively (use portal-rules to convert them first)
+- Any claim of compatibility beyond what is tested
+
+## The shooter and the pizza demo
+
+The **shooter** is a port of Arcade Shooter's deathmatch onto the same Arcade-derived core, and **Chase the Pizza** is a small compatibility check of that core. Both are kept small. The aim of growing the shooter into a functional superset of Arcade Shooter is a long-term direction recorded in [PLAN.md](PLAN.md), not a promise.
+
+## How the scope is kept honest
+
+- Every guess lives in ASSUMPTIONS.md, with a status: guess, inferred, limitation or observed.
+- A behaviour moves to **observed** only with a note on how it was seen and a test.
+- If something in this file stops being true, change it here first.

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 // browser profile data. This development-only endpoint is not a sandbox.
 export default defineConfig({
     // The pizza example and the deathmatch are production pages; the Portal mod preview stays development-only.
-    build: { rollupOptions: { input: { main: 'index.html', shooter: 'shooter.html' } } },
+    build: { rollupOptions: { input: { main: 'index.html', pizza: 'pizza.html', shooter: 'shooter.html' } } },
     server: {
         host: '127.0.0.1',
         watch: { ignored: ['**/local/**'] },

@@ -1,6 +1,6 @@
 # Phaser Shooter
 
-This directory owns the Phaser-based shooter implementation. Read README.md, PLAN.md, VALIDATION.md, and THIRD_PARTY_NOTICES.md before changing the core.
+This directory owns the Phaser-based shooter implementation. Read README.md, SCOPE.md, PLAN.md, VALIDATION.md, and THIRD_PARTY_NOTICES.md before changing the core.
 
 ## Boundaries
 

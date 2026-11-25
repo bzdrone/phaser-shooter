@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chase the Pizza — Arcade on Phaser</title>
+  <title>Phaser Shooter</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -11,19 +11,25 @@
   <main>
     <header>
       <p class="eyebrow">Arcade → Phaser</p>
-      <h1>Chase the Pizza 🍕</h1>
-      <p>The classic MakeCode Arcade tutorial, ported onto our simulation core.</p>
+      <h1>Phaser Shooter</h1>
+      <p>A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checking Battlefield 6 Portal experience scripts.</p>
     </header>
-    <div class="toolbar">
-      <p id="status" role="status" aria-live="polite">Loading…</p>
-      <button id="restart" type="button">Restart (R)</button>
-    </div>
-    <div id="game"></div>
-    <p class="controls"><strong>WASD / arrows</strong> move · <strong>R</strong> restart</p>
-    <p class="note">Collect pizza for a point and three more seconds. Click the game to focus. Both sprites start in the center, just like the tutorial, so your first slice is free!</p>
-    <p class="note">Desktop keyboard required. The core handles movement, pixel overlaps, score, and countdown; Phaser handles rendering and keyboard input.</p>
-    <p class="note"><a href="https://arcade.makecode.com/tutorials/chase-the-pizza" target="_blank" rel="noreferrer">Original MakeCode tutorial</a> · Microsoft sprite art and example code used under the MIT license. <a href="/licenses/microsoft-MIT.txt">Microsoft license</a> · <a href="/licenses/phaser-MIT.txt">Phaser license</a> · <a href="/licenses/eventemitter3-MIT.txt">EventEmitter3 license</a></p>
+    <ul class="hub">
+      <li class="card">
+        <h2><a href="/shooter.html">Shooter</a></h2>
+        <p>Deathmatch ported from Arcade Shooter: you and a bot teammate against two bots, first to ten eliminations. WASD to move, Space to fire.</p>
+      </li>
+      <li class="card" id="simulator-card">
+        <h2><a href="/simulator.html">Portal experience simulator</a></h2>
+        <p>Run your own Portal TypeScript experience on your map with simulated players, to check its rules, scoring and UI. Development only: you bring your script, strings and experience export (see BRING_YOUR_OWN_EXPERIENCE.md in the repository).</p>
+      </li>
+      <li class="card">
+        <h2><a href="/pizza.html">Chase the Pizza</a></h2>
+        <p>The MakeCode Arcade tutorial, ported onto the same core. A small compatibility check.</p>
+      </li>
+    </ul>
+    <p class="note">Unofficial community project; not affiliated with or endorsed by Electronic Arts, DICE or Microsoft. <a href="/licenses/microsoft-MIT.txt">Microsoft MIT notice</a> · <a href="/licenses/phaser-MIT.txt">Phaser MIT notice</a></p>
   </main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/hub-main.js"></script>
 </body>
 </html>
