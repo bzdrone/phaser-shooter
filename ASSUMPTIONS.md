@@ -92,8 +92,8 @@ The widget model is in `ui.js` and the drawing in `ui-arcade.js`; none of this w
 | Interact points | enabled until `mod.EnableInteractPoint(point, false)`; the controlled soldier reaches one from 3 m with the E key, which sends `OnPlayerInteract` unless UI input mode is on | `simulation.js` `interact` | guess |
 | Text size 0 | draws at size 24 | `ui-arcade.js` | guess |
 | Fills | `GradientLeft` is opaque at the left edge and clear at the right (and likewise for the other three); outlines are 4 px (thick) or 2 px (thin); `Blur` is a darkened translucent fill | `ui-arcade.js` | guess (the gradient direction is read from how Besieged lays out its panel) |
-| Images | `AddUIImage`, `AddUIWeaponImage` and `AddUIGadgetImage` draw an outlined box with the item name or a short label: the game's icons are not available | `ui-arcade.js` | limitation |
-| Text | the one 8 px bitmap font, scaled to the size: letters are blockier and wider than the game's font | `ui-arcade.js` | limitation |
+| Images | `AddUIImage`, `AddUIWeaponImage` and `AddUIGadgetImage` draw a label (the item's name or a short word) in place of the game's art, which is not available; icons also get an outline, weapon and gadget pictures do not | `ui-arcade.js` | limitation |
+| Text | the one 8 px bitmap font, scaled to the size: letters are blockier and wider than the game's font, so a line too wide for its widget is drawn smaller (not below 8 px) instead of cut off, and two labels the script placed side by side can touch | `ui-arcade.js` | limitation |
 | Widget names | unique among the children of one parent (from the Rush template) | `ui.js` | inferred |
 
 ## Presentation

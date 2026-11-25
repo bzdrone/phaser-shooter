@@ -75,12 +75,16 @@ export class ArcadeUIRenderer {
         const text = ui.messageText(widget.message);
         // A size of 0 (what the script's helpers pass when they are not given one) draws at the default size. (Assumption: the
         // real game has a default size for it; 24 is a guess.)
-        const size = widget.textSize > 0 ? widget.textSize : DEFAULT_TEXT_SIZE;
-        const scale = Math.max(1, size) / 8;
+        let size = widget.textSize > 0 ? widget.textSize : DEFAULT_TEXT_SIZE;
         const lines = String(text).split('\n');
         const a = anchors[widget.textAnchor];
         if (!a) throw new Error(`Unsupported text anchor: ${widget.textAnchor}`);
-        this.drawLines(lines, box, widget.padding, a, size, scale, rgba(widget.textColor, widget.textAlpha));
+        // This font is wider than the game's, so a line that would not fit its widget is drawn smaller (down to the font's 8 px)
+        // rather than cut off. (Assumption: the game's narrower font fits text the box was sized for.)
+        const longest = Math.max(1, ...lines.map(line => line.length));
+        const room = Math.max(0, box.width - widget.padding * 2);
+        size = Math.max(Math.min(size, 8), Math.min(size, Math.floor((room / (longest * 6)) * 8)));
+        this.drawLines(lines, box, widget.padding, a, size, size / 8, rgba(widget.textColor, widget.textAlpha));
     }
 
     drawLines(lines, box, padding, a, lineHeight, scale, color) {
@@ -92,13 +96,19 @@ export class ArcadeUIRenderer {
     drawImage(widget, box) {
         if (widget.imageType === 'None') return;
         const color = rgba(widget.imageColor, widget.imageAlpha);
-        const pad = widget.padding;
+        // A weapon or gadget picture is fitted inside its box (a tenth of the box on each side), so it does not sit on the edge
+        // of the button behind it.
+        const pad = widget.padding + (widget.item ? Math.round(Math.min(box.width, box.height) / 10) : 0);
         const inner = { x: box.x + pad, y: box.y + pad, width: Math.max(0, box.width - pad * 2), height: Math.max(0, box.height - pad * 2) };
         const s = this.surface;
-        s.fillRect(inner.x, inner.y, inner.width, 2, color);
-        s.fillRect(inner.x, inner.y + inner.height - 2, inner.width, 2, color);
-        s.fillRect(inner.x, inner.y, 2, inner.height, color);
-        s.fillRect(inner.x + inner.width - 2, inner.y, 2, inner.height, color);
+        // Icons get an outline; a weapon or gadget picture is just its label, since it fills the whole button and an outline would
+        // run through the item's name and price.
+        if (!widget.item) {
+            s.fillRect(inner.x, inner.y, inner.width, 2, color);
+            s.fillRect(inner.x, inner.y + inner.height - 2, inner.width, 2, color);
+            s.fillRect(inner.x, inner.y, 2, inner.height, color);
+            s.fillRect(inner.x + inner.width - 2, inner.y, 2, inner.height, color);
+        }
         const label = widget.item ?? ICON_LABELS[widget.imageType] ?? widget.imageType;
         // As large as fits the box (up to 24), so a long item name is not cut off.
         const fits = (inner.width - 8) / (Math.max(1, String(label).length) * 6) * 8;
