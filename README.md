@@ -43,6 +43,7 @@ The simulator checks your rules, scoring and UI flow; it makes no claim about ba
 - [DRIVER_GAMES.md](DRIVER_GAMES.md): the games whose needs drive what the simulator supports
 - [VALIDATION.md](VALIDATION.md): what has been checked, and what has not
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): upstream provenance and licenses
+- [AI-ASSISTANCE.md](AI-ASSISTANCE.md): much of this project was written or assisted by AI tools; this lists them. The repository contains no generated images, video or audio.
 - [AGENTS.md](AGENTS.md): project instructions for coding agents
 
 ```sh
