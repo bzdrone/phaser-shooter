@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, lobbyNote, overrideSettings, teamFillPlan } from './p
 import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
+import { ObjectiveMarkers } from './portal/objective-markers.js';
 import { MapView } from './portal/map-view.js';
 import { PortalSimulation } from './portal/simulation.js';
 import { WorldView, ZOOM_SIZES } from './portal/world-view.js';
@@ -12,7 +13,7 @@ import { WorldView, ZOOM_SIZES } from './portal/world-view.js';
 const $ = id => document.getElementById(id);
 const SPEEDS = [1, 4, 16, 64];
 const DEFAULT_ZOOM = 3; // 320×180 view pixels, 80×45 m: the whole range the AI engages from (30 m) is on screen
-let prepared, simulation, worldView, mapView, hud, game;
+let prepared, simulation, worldView, mapView, hud, markers, game;
 let paused = false;
 let overview = false;
 let speedIndex = 0;
@@ -115,6 +116,7 @@ async function restart() {
     $('lobby').textContent = lobbyNote(plan, { hasSpawners, blue: people(1), red: people(2) });
     if (prepared.settings?.name) document.title = `${prepared.settings.name}: ${document.title.split(': ').pop()}`;
     hud = new ConquestHud(simulation);
+    markers = new ObjectiveMarkers(simulation);
     // For debugging in the browser console: portalDebug.ui() prints the UI widget tree, portalDebug.simulation is the match.
     window.portalDebug = { simulation, ui: () => simulation.ui.dump() };
     await simulation.start();
@@ -131,6 +133,9 @@ class MapScene extends Phaser.Scene {
         this.simulation = simulation;
         this.makeWorldRenderer();
         this.mapRenderer = new SurfaceRenderer(this, mapView.surface);
+        // Objective markers sit over the shooter view and under the script's UI.
+        this.markerRenderer = new SurfaceRenderer(this, markers.surface);
+        this.markerRenderer.image.setDisplaySize(1920, 1080).setDepth(0.5);
         // The script's UI is drawn by the Arcade-derived renderer (default: ?ui=arcade) or by Phaser's own text and shapes (?ui=phaser).
         if (new URLSearchParams(location.search).get('ui') === 'phaser') {
             this.phaserUi = new PhaserUIRenderer(this);
@@ -177,7 +182,7 @@ class MapScene extends Phaser.Scene {
         canvas.tabIndex = 0;
         canvas.onpointerdown = () => canvas.focus();
         canvas.setAttribute('aria-label', 'Top-down view of the simulated match following your soldier, with the script\'s Portal UI. WASD or arrows move, Space shoots, M switches to the map view and back.');
-        this.events.once('shutdown', () => { this.worldRenderer.destroy(); this.mapRenderer.destroy(); this.uiRenderer?.destroy(); this.phaserUi?.destroy(); canvas.onpointerdown = null; });
+        this.events.once('shutdown', () => { this.worldRenderer.destroy(); this.mapRenderer.destroy(); this.markerRenderer.destroy(); this.uiRenderer?.destroy(); this.phaserUi?.destroy(); canvas.onpointerdown = null; });
     }
     makeWorldRenderer() {
         this.worldRenderer?.destroy();
@@ -208,6 +213,13 @@ class MapScene extends Phaser.Scene {
         } else {
             worldView.render();
             this.worldRenderer.upload();
+        }
+        // Markers point at the objectives in the shooter view (the map view shows them itself).
+        const showMarkers = !overview && !simulation.ended;
+        this.markerRenderer.image.setVisible(showMarkers);
+        if (showMarkers) {
+            markers.render(worldView);
+            this.markerRenderer.upload();
         }
         hud.update();
         if (simulation.ui.render()) this.uiRenderer?.upload();

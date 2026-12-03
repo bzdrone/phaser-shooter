@@ -22,6 +22,8 @@ The renderer unit test uses a fake Phaser Graphics object to verify palette look
 
 `tests/example.test.js` prepares the included Hold the Point example, runs it with simulated players until a team wins, and checks for no script errors and no unsupported calls. The example's script also type-checks with no errors against the Portal SDK's own declarations (checked with the portal-rules type-check on one machine, not part of the suite). It has not been run in the real game.
 
+`tests/portal-objective-markers.test.js` checks the objective markers' wording for attackers and defenders, for MCOMs and capture points, that disabled and destroyed objectives are left out, and that a marker sits over an objective in view and is pinned to the right or left edge when it is out of view. How they look on the page has only been checked in a headless render, not in a browser.
+
 ## Arcade comparison
 
 Expected behavior is derived from the upstream sources recorded in THIRD_PARTY_NOTICES.md. The tests currently exercise this implementation only; they do not execute PXT or compare live runtimes.

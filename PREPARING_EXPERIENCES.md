@@ -45,6 +45,7 @@ Open `/simulator.html` at the address Vite prints. The tool says which files it 
 
 The page follows your soldier from above (the **shooter view**) with your script's own UI drawn over it, plus a stand-in for the game's team-ticket HUD and your health. **Map view** (or **M**) shows the whole map; there the mouse wheel zooms, dragging pans, **0** or **Reset** restores real-time speed and the default zoom, and a right click offers **Teleport here**.
 
+- **Objective markers:** each enabled MCOM and capture point gets a lettered box with a caption such as `ARM 45m`, `DEFEND 0:24 12m` or `CAPTURE 80m`, floating over the objective when it is in view and pinned to the edge of the screen, with an arrow, when it is not. Attackers are told to arm and capture, defenders to defend and defuse. They are a stand-in for the game's own markers.
 - **Move and fight:** **WASD** or the arrow keys move you (about 6 m/s). Hold **Space** or **J** to shoot: the nearest enemy within 60 m is auto-aimed, and with none in range you fire along the way you face.
 - **Time:** Pause, Slower and Faster (×1 to ×64), and Restart.
 - **Zoom:** **Z** / **X**, the mouse wheel or the buttons in the shooter view.

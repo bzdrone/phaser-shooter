@@ -1,0 +1,110 @@
+// Objective markers for the shooter view: where each objective is and what the player should do about it, the way a Battlefield
+// HUD points at them. Each enabled MCOM and capture point gets a lettered box with a short caption ("ARM 45m", "DEFEND 0:24 12m"),
+// drawn over the objective when it is in view and pinned to the edge of the screen, with an arrow, when it is not.
+//
+// Drawn into its own RGBA surface (half the 1920×1080 UI reference) with the Arcade-derived bitmap font, so it needs no Phaser and
+// no DOM and does not redraw the script's UI every frame. A stand-in for the game's own markers: the wording, colours and layout are
+// guesses (see ASSUMPTIONS.md).
+import { RgbaImage } from '../core/rgba-image.js';
+import { font8 } from '../core/font8.js';
+
+export const MARKER_WIDTH = 960;
+export const MARKER_HEIGHT = 540;
+
+const COLORS = Object.freeze({
+    attack: [255, 196, 64, 255], // arm, capture
+    defend: [88, 168, 255, 255], // hold what is yours
+    alert: [255, 84, 72, 255], // an armed MCOM you must defuse
+    text: [255, 255, 255, 255],
+    shadow: [0, 0, 0, 255],
+    panel: [0, 0, 0, 170],
+});
+const BOX = 15; // box size in layer pixels (the letter is 8 high)
+const EDGE = 22; // distance kept from the edge of the layer when an objective is off screen
+const LIFT = 26; // how far above an objective in view its box floats
+
+const letter = index => String.fromCharCode(65 + (index % 26));
+
+/** m:ss for a number of seconds. */
+export const clock = seconds => `${Math.floor(Math.max(0, seconds) / 60)}:${String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, '0')}`;
+
+export class ObjectiveMarkers {
+    constructor(simulation) {
+        this.simulation = simulation;
+        this.surface = new RgbaImage(MARKER_WIDTH, MARKER_HEIGHT);
+    }
+
+    /**
+     * What the controlled soldier's team should do about each enabled objective. (Assumption: in an MCOM mode team 1 attacks and
+     * team 2 defends, as in the MCOM rules; a capture point is defended by the team that holds it and captured by the others.)
+     * Letters: MCOMs by id among the enabled ones, capture points by id among all of them (as the flags in the view are lettered).
+     */
+    objectives() {
+        const { world, human } = this.simulation;
+        const team = human?.team?.id ?? 1;
+        const found = [];
+        const mcoms = world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed' && m.position).sort((a, b) => a.id - b.id);
+        mcoms.forEach((mcom, index) => {
+            const armed = mcom.state === 'armed';
+            const verb = team === 1 ? (armed ? 'DEFEND' : 'ARM') : (armed ? 'DEFUSE' : 'DEFEND');
+            found.push({ kind: 'mcom', id: mcom.id, letter: letter(index), position: mcom.position, verb,
+                tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? mcom.fuse : undefined });
+        });
+        world.all('CapturePoint').sort((a, b) => a.id - b.id).forEach((point, index) => {
+            if (!point.enabled || !point.position) return;
+            const mine = point.owner?.id === team && point.progress >= 1;
+            found.push({ kind: 'capture', id: point.id, letter: letter(index), position: point.position, verb: mine ? 'DEFEND' : 'CAPTURE', tone: mine ? 'defend' : 'attack' });
+        });
+        return found;
+    }
+
+    /** Draws the markers for a WorldView (anything with `project`, `width`, `height` and `camera`). Clears the surface first. */
+    render(view) {
+        const surface = this.surface;
+        surface.clear();
+        const { human } = this.simulation;
+        const from = human?.alive ? human.position : view.camera;
+        const toLayer = p => ({ x: (p.x * MARKER_WIDTH) / view.width, y: (p.y * MARKER_HEIGHT) / view.height });
+        for (const objective of this.objectives()) {
+            const metres = Math.round(Math.hypot(objective.position.x - from.x, objective.position.z - (from.z ?? 0)));
+            const caption = `${objective.verb}${objective.fuse === undefined ? '' : ` ${clock(objective.fuse)}`} ${metres}m`;
+            const target = toLayer(view.project(objective.position));
+            const inView = target.x >= EDGE && target.x <= MARKER_WIDTH - EDGE && target.y >= EDGE + LIFT && target.y <= MARKER_HEIGHT - EDGE;
+            const color = COLORS[objective.tone];
+            if (inView) {
+                const box = { x: Math.round(target.x), y: Math.round(target.y - LIFT) };
+                surface.fillRect(box.x, box.y + BOX / 2, 1, LIFT - BOX / 2 - 3, color); // a line down to the objective
+                this.#drawBox(box, objective.letter, color, caption, null);
+            } else {
+                const dx = target.x - MARKER_WIDTH / 2, dy = target.y - MARKER_HEIGHT / 2;
+                const t = Math.min((MARKER_WIDTH / 2 - EDGE) / Math.max(Math.abs(dx), 1e-6), (MARKER_HEIGHT / 2 - EDGE) / Math.max(Math.abs(dy), 1e-6));
+                const box = { x: Math.round(MARKER_WIDTH / 2 + dx * t), y: Math.round(MARKER_HEIGHT / 2 + dy * t) };
+                const horizontal = Math.abs(dx) * MARKER_HEIGHT >= Math.abs(dy) * MARKER_WIDTH;
+                const arrow = horizontal ? (dx < 0 ? '<' : '>') : (dy < 0 ? '^' : 'v');
+                this.#drawBox(box, objective.letter, color, caption, arrow);
+            }
+        }
+    }
+
+    /** A lettered box centred on `at`, its caption beside it on the side with room, and an arrow on the outer side when pinned. */
+    #drawBox(at, text, color, caption, arrow) {
+        const surface = this.surface;
+        const half = (BOX - 1) / 2;
+        surface.fillRect(at.x - half - 1, at.y - half - 1, BOX + 2, BOX + 2, COLORS.panel);
+        surface.fillRect(at.x - half - 1, at.y - half - 1, BOX + 2, 1, color);
+        surface.fillRect(at.x - half - 1, at.y + half + 1, BOX + 2, 1, color);
+        surface.fillRect(at.x - half - 1, at.y - half - 1, 1, BOX + 2, color);
+        surface.fillRect(at.x + half + 1, at.y - half - 1, 1, BOX + 2, color);
+        surface.print(text, at.x - 3, at.y - 4, COLORS.text, 1);
+        const width = caption.length * font8.charWidth;
+        const onRight = at.x < MARKER_WIDTH / 2;
+        const captionX = onRight ? at.x + half + 6 : at.x - half - 6 - width;
+        surface.print(caption, captionX + 1, at.y - 3, COLORS.shadow, 1);
+        surface.print(caption, captionX, at.y - 4, COLORS.text, 1);
+        if (arrow) {
+            const ax = arrow === '<' ? at.x - half - 9 : arrow === '>' ? at.x + half + 4 : at.x - 3;
+            const ay = arrow === '^' ? at.y - half - 11 : arrow === 'v' ? at.y + half + 4 : at.y - 4;
+            surface.print(arrow, ax, ay, color, 1);
+        }
+    }
+}
