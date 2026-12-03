@@ -17,6 +17,13 @@ const PORTAL_TYPE = {
 
 export const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
 
+/** The team id a map property names ("Team2" is 2, "TeamNeutral" is 0), or undefined when it names none. */
+export function teamIdOf(value) {
+    if (value === 'TeamNeutral') return 0;
+    const match = /^Team(\d+)$/.exec(typeof value === 'string' ? value : '');
+    return match ? Number(match[1]) : undefined;
+}
+
 /** Even-odd point-in-polygon on the ground plane (x, z). */
 export function insidePolygon(point, polygon) {
     let inside = false;
@@ -56,6 +63,7 @@ export class World {
             const type = PORTAL_TYPE[entry.type];
             const object = { ...entry, spatialType: entry.type, type: type ?? entry.type, id: entry.ObjId ?? -1,
                 position: entry.position, rotation: vec() };
+            if (entry.type === 'HQ_PlayerSpawner' && entry.HQEnabled === false) object.enabled = false; // the map switches it off
             this.spatial.push(object);
             this.bySpatialId.set(entry.id, object);
             if (!this.byType.has(object.type)) this.byType.set(object.type, []);

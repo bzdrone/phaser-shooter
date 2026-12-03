@@ -1,4 +1,4 @@
-import { insidePolygon } from './world.js';
+import { insidePolygon, teamIdOf } from './world.js';
 
 /**
  * Capture points. A point is owned by a team (team 0 is neutral). A single team standing in its capture area first
@@ -13,9 +13,11 @@ export class CaptureSystem {
         this.world = world;
         this.emit = emit;
         for (const point of world.all('CapturePoint')) {
+            // The map can start a point owned (its InitialOwner, such as Team2 for the defenders) or switched off (Enabled false).
+            const owner = world.team(teamIdOf(point.InitialOwner) ?? 0);
             Object.assign(point, {
-                owner: world.team(0), previousOwner: world.team(0), progressTeam: world.team(0), progress: 0,
-                captureTime: 10, neutralizeTime: 10, maxMultiplier: 1, enabled: true, present: [],
+                owner, previousOwner: world.team(0), progressTeam: owner, progress: owner.id === 0 ? 0 : 1,
+                captureTime: 10, neutralizeTime: 10, maxMultiplier: 1, enabled: point.Enabled !== false, present: [],
             });
         }
     }

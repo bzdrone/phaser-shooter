@@ -1,10 +1,14 @@
+import { teamIdOf } from './world.js';
+
 /**
  * MCOM objectives (Rush). An enabled MCOM is armed by an attacker who stays near it, then a fuse burns down; a defender who
  * stays near an armed MCOM defuses it; when the fuse runs out it is destroyed. The events are `OnMCOMArmed`,
  * `OnMCOMDefused` and `OnMCOMDestroyed`, each with the MCOM.
  *
- * Assumptions (see ASSUMPTIONS.md): team 1 attacks and team 2 defends (the Rush template ends the match for team 1 when all
- * sectors are done), arming and defusing take a few seconds within a few metres on the ground plane, the default fuse is
+ * Each MCOM is defended by its starting owner (the map's StartingOwnerTeamID, Team2 unless it says otherwise) and attacked by every
+ * other team. The map can also switch one off (Enabled false).
+ *
+ * Assumptions (see ASSUMPTIONS.md): arming and defusing take a few seconds within a few metres on the ground plane, the default fuse is
  * 30 s (scripts set it), and MCOMs start enabled (the template disables them itself).
  */
 export const MCOM_RULES = Object.freeze({
@@ -22,21 +26,22 @@ export class MCOMSystem {
         this.emit = emit;
         this.rules = rules;
         for (const mcom of world.all('MCOM')) {
-            Object.assign(mcom, { enabled: true, state: 'idle', fuseTime: rules.fuseSeconds, fuse: 0, progress: 0 });
+            Object.assign(mcom, { enabled: mcom.Enabled !== false, state: 'idle', fuseTime: rules.fuseSeconds, fuse: 0, progress: 0,
+                defenders: world.team(teamIdOf(mcom.StartingOwnerTeamID) ?? 2) });
         }
     }
 
-    near(mcom, team) {
-        return this.world.alivePlayers().some(p => p.team === team && distance(p.position, mcom.position) <= this.rules.radius);
+    /** Whether a living soldier of the defending team (`defending` true) or of an attacking team is within reach of the MCOM. */
+    near(mcom, defending) {
+        return this.world.alivePlayers().some(p => (p.team === mcom.defenders) === defending && p.team.id !== 0 && distance(p.position, mcom.position) <= this.rules.radius);
     }
 
     update(dt) {
-        const attackers = this.world.team(1), defenders = this.world.team(2);
         for (const mcom of this.world.all('MCOM')) {
             if (!mcom.enabled || mcom.state === 'destroyed') continue;
             if (mcom.state === 'idle') {
                 // Defenders nearby stop the arming from progressing.
-                const arming = this.near(mcom, attackers) && !this.near(mcom, defenders);
+                const arming = this.near(mcom, false) && !this.near(mcom, true);
                 mcom.progress = arming ? mcom.progress + dt : 0;
                 if (mcom.progress >= this.rules.armSeconds) {
                     Object.assign(mcom, { state: 'armed', fuse: mcom.fuseTime, progress: 0 });
@@ -45,7 +50,7 @@ export class MCOMSystem {
                 continue;
             }
             // armed
-            const defusing = this.near(mcom, defenders);
+            const defusing = this.near(mcom, true);
             mcom.progress = defusing ? mcom.progress + dt : 0;
             if (mcom.progress >= this.rules.defuseSeconds) {
                 Object.assign(mcom, { state: 'idle', fuse: 0, progress: 0 });

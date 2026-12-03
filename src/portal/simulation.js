@@ -5,7 +5,7 @@ import { MCOMSystem } from './mcom.js';
 import { PropIndex, isPropType, propFootprint, propFootprints } from './props.js';
 import { PortalHost } from './host.js';
 import { PortalUI } from './ui.js';
-import { World, vec } from './world.js';
+import { World, teamIdOf, vec } from './world.js';
 
 /** Metres per second for `mod.MoveSpeed` values (estimates, not measurements). */
 const MOVE_SPEED = { Walk: 2, Run: 4, Sprint: 6 };
@@ -71,9 +71,15 @@ export class PortalSimulation {
 
     load(createEvents) { this.host.load(createEvents); return this; }
 
-    /** The team an HQ belongs to: a `TEAM_<n>` name, else its ObjId when that is a team id, else 3xx for team 1 and 4xx for team 2. */
+    /**
+     * The team an HQ belongs to: the one a script gave it (`mod.SetHQTeam`), else the map's `Team` property, else a `TEAM_<n>` name,
+     * else its ObjId when that is a team id, else 3xx for team 1 and 4xx for team 2.
+     */
     hqTeam(hq) {
-        const named = /TEAM_?(d)/i.exec(hq.name ?? '');
+        if (hq.assignedTeam !== undefined) return hq.assignedTeam;
+        const property = teamIdOf(hq.Team);
+        if (property !== undefined) return property;
+        const named = /TEAM_?(\d)/i.exec(hq.name ?? '');
         if (named) return Number(named[1]);
         if (hq.id === 1 || hq.id === 2) return hq.id;
         return { 3: 1, 4: 2 }[Math.floor(hq.id / 100)];
@@ -331,13 +337,16 @@ export class PortalSimulation {
     }
 
     /**
-     * What a simulated player does when no script orders it: with MCOMs enabled, attackers go to the nearest one and defenders
-     * to an armed one (else the nearest); otherwise the battlefield target. (Assumption: a stand-in for human players.)
+     * What a simulated player does when no script orders it: with MCOMs enabled, attackers go to the nearest one they attack and
+     * defenders to an armed one they defend (else the nearest); otherwise the battlefield target. (Assumption: a stand-in for human players.)
      */
     objectiveGoal(player) {
         const mcoms = this.world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed');
         if (!mcoms.length) return this.battlefieldTarget(player);
-        const pool = player.team.id === 2 && mcoms.some(m => m.state === 'armed') ? mcoms.filter(m => m.state === 'armed') : mcoms;
+        // A defender goes to an armed MCOM it defends, else the nearest it defends; anyone else attacks the nearest one it does not defend.
+        const defended = mcoms.filter(m => m.defenders === player.team);
+        const attacked = mcoms.filter(m => m.defenders !== player.team);
+        const pool = defended.length ? (defended.some(m => m.state === 'armed') ? defended.filter(m => m.state === 'armed') : defended) : attacked;
         let best, bestDistance = Infinity;
         for (const mcom of pool) {
             const d = Math.hypot(mcom.position.x - player.position.x, mcom.position.z - player.position.z);
@@ -398,7 +407,7 @@ export class PortalSimulation {
         const dx = goal.position.x - player.position.x, dz = goal.position.z - player.position.z;
         const distance = Math.hypot(dx, dz);
         // A simulated defender holds a ring around an MCOM that is not armed instead of standing on it, and closes in to defuse once it is.
-        const holding = !order && goal.type === 'MCOM' && player.team.id === 2 && goal.state !== 'armed';
+        const holding = !order && goal.type === 'MCOM' && goal.defenders === player.team && goal.state !== 'armed';
         const radius = order?.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : holding ? DEFEND_RADIUS : ARRIVED;
         if (distance <= radius) {
             if (order?.kind === 'moveTo') {

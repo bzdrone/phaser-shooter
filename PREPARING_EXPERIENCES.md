@@ -22,7 +22,7 @@ The maps come from the first of these that the folder has:
 2. a **map file**, `<map>.spatial.json`;
 3. your **Godot scene files** (`.tscn`), converted with your own Portal SDK (Windows only for now). The tool looks for a folder whose name starts with `PortalSDK` (anything may follow, such as `PortalSDK-2.1.2.0`, in any capitalisation) at the root of a drive, in your home folder and in `Documents`; if it finds several it uses the latest version in the name and says so. Set `PORTAL_SDK` to the SDK folder, or pass `--sdk <folder>`, to choose one yourself. It runs the converter that comes with the SDK, using the SDK's own Python, once per scene; nothing from the SDK is copied into this project. A folder with several scenes gets the Map drop-down.
 
-Which map objects you need depends on your script: HQs with infantry spawns, capture points with capture areas, MCOMs, sectors and a combat area for the floor are the ones the simulator uses. Objects it does not know are loaded but do nothing.
+Which map objects you need depends on your script: HQs with infantry spawns, capture points with capture areas, MCOMs, sectors and a combat area for the floor are the ones the simulator uses. Objects it does not know are loaded but do nothing. From the map's own settings it reads whether an MCOM, capture point or HQ starts enabled, who owns an MCOM or capture point at the start, and which team an HQ belongs to; everything else about an object is ignored (see ASSUMPTIONS.md).
 
 ## Prepare and run
 

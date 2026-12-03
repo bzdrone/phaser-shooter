@@ -12,11 +12,11 @@ export const ACCEPTED_AND_IGNORED = [
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
     'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
-    'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
+    'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage',
 ];
 
 /** `mod` functions whose first argument is the object they act on. */
-const ACT_ON_OBJECT = ['EnableHQ', 'EnableInteractPoint', 'EnableGameModeObjective', 'SetCapturePointCapturingTime', 'SetCapturePointNeutralizationTime',
+const ACT_ON_OBJECT = ['EnableHQ', 'SetHQTeam', 'EnableInteractPoint', 'EnableGameModeObjective', 'SetCapturePointCapturingTime', 'SetCapturePointNeutralizationTime',
     'SetMaxCaptureMultiplier', 'SetCapturePointOwner', 'SetMCOMFuseTime'];
 
 const isTeam = value => value?.type === 'Team';
@@ -142,6 +142,8 @@ export function createWorldApi(world, sim) {
         EnableGameModeObjective: (objective, enabled) => { objective.enabled = Boolean(enabled); },
         SetMCOMFuseTime: (mcom, seconds) => { mcom.fuseTime = seconds; },
         EnableHQ: (hq, enabled) => { hq.enabled = Boolean(enabled); },
+        // The HQ now belongs to that team: its soldiers deploy there (see PortalSimulation.hqTeam).
+        SetHQTeam: (hq, team) => { if (isTeam(team)) hq.assignedTeam = team.id; },
         EnableInteractPoint: (point, enabled) => { point.enabled = Boolean(enabled); },
 
         // game mode

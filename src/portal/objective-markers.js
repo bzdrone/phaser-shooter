@@ -36,18 +36,20 @@ export class ObjectiveMarkers {
     }
 
     /**
-     * What the controlled soldier's team should do about each enabled objective. (Assumption: in an MCOM mode team 1 attacks and
-     * team 2 defends, as in the MCOM rules; a capture point is defended by the team that holds it and captured by the others.)
+     * What the controlled soldier's team should do about each enabled objective: an MCOM is defended by its starting owner and
+     * attacked by the others; a capture point is defended by the team that holds it and captured by the others.
      * Letters: MCOMs by id among the enabled ones, capture points by id among all of them (as the flags in the view are lettered).
      */
     objectives() {
         const { world, human } = this.simulation;
         const team = human?.team?.id ?? 1;
         const found = [];
+        const humanTeam = human?.team ?? world.team(1);
         const mcoms = world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed' && m.position).sort((a, b) => a.id - b.id);
         mcoms.forEach((mcom, index) => {
             const armed = mcom.state === 'armed';
-            const verb = team === 1 ? (armed ? 'DEFEND' : 'ARM') : (armed ? 'DEFUSE' : 'DEFEND');
+            const defender = mcom.defenders === humanTeam;
+            const verb = !defender ? (armed ? 'DEFEND' : 'ARM') : (armed ? 'DEFUSE' : 'DEFEND');
             found.push({ kind: 'mcom', id: mcom.id, letter: letter(index), position: mcom.position, verb,
                 tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? Math.max(0, Math.ceil(mcom.fuse)) : undefined });
         });
