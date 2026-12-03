@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildIndex, findOverlaps, readAddedLines, readSdkTexts } from '../tools/check-sdk-overlap.mjs';
+import { buildIndex, countCommits, findOverlaps, readAddedLines, readSdkTexts, upstreamOf } from '../tools/check-sdk-overlap.mjs';
 
 // Scratch folders go under the ignored local/ folder, not the system temp folder.
 const scratch = async name => { const base = fileURLToPath(new URL('../local/test-scratch/', import.meta.url)); await mkdir(base, { recursive: true }); return mkdtemp(path.join(base, name)); };
@@ -65,4 +65,28 @@ test('added lines are read from a repository history, with the commit and file o
         assert.deepEqual(lines.map(l => [l.file, l.text]), [['one.txt', 'first line'], ['one.txt', 'second line']]);
         assert.notEqual(lines[0].commit, lines[1].commit);
     } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('only the commits since the last push are read when there is an upstream branch, or since a ref you name', async () => {
+    const root = await scratch('sdk-overlap-push-');
+    const remote = await scratch('sdk-overlap-remote-');
+    const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8' });
+    try {
+        git(remote, 'init', '-q', '--bare', '-b', 'main');
+        git(root, 'init', '-q', '-b', 'main');
+        const commit = async (text, message) => { await writeFile(path.join(root, 'f.txt'), text); git(root, 'add', '.'); git(root, 'commit', '-q', '-m', message); };
+        await commit('one\n', 'one');
+        assert.equal(upstreamOf('main', root), undefined, 'no upstream before the first push');
+        git(root, 'remote', 'add', 'origin', remote);
+        git(root, 'push', '-q', '-u', 'origin', 'main');
+        assert.equal(upstreamOf('main', root), 'origin/main');
+        assert.equal(countCommits('main', root, 'origin/main'), 0, 'nothing new since the push');
+        await commit('one\ntwo\n', 'two');
+        await commit('one\ntwo\nthree\n', 'three');
+        assert.equal(countCommits('main', root, 'origin/main'), 2);
+        assert.equal(countCommits('main', root), 3, 'the whole history without a ref');
+        assert.deepEqual(readAddedLines('main', root, 'origin/main').map(l => l.text), ['two', 'three']);
+        assert.deepEqual(readAddedLines('main', root, 'main~1').map(l => l.text), ['three'], 'since a ref you name');
+        assert.deepEqual(readAddedLines('main', root).map(l => l.text), ['one', 'two', 'three'], 'the whole history');
+    } finally { await rm(root, { recursive: true, force: true }); await rm(remote, { recursive: true, force: true }); }
 });

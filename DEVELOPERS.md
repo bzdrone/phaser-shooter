@@ -22,13 +22,13 @@ The build includes third-party license notices under `dist/licenses/`. Vite warn
 
 ## Check that nothing from the SDK was copied
 
-This repository must contain only behaviour inferred for the simulation, never SDK text or data. With your own SDK installed, compare every line ever added on `main` with the SDK's text files:
+This repository must contain only behaviour inferred for the simulation, never SDK text or data. With your own SDK installed, compare the lines you are about to push with the SDK's text files:
 
 ```sh
-node tools/check-sdk-overlap.mjs [--sdk <folder>] [--rev main]
+node tools/check-sdk-overlap.mjs [--sdk <folder>] [--since <ref> | --all]
 ```
 
-It reports long lines and runs of eight words that also appear in the SDK, and exits with 1 if there are any. It finds copied wording only, not paraphrase, and it reads no binary files. Some matches are expected and harmless (HTML boilerplate, one-line API calls, the shape of a map object in a test); read each one and rewrite anything that is SDK wording. Run it before a push.
+By default it checks the commits `main` has that its upstream branch does not. `--since <ref>` checks the commits after a ref, and `--all` the whole history (worth doing after a change to the rules). It reports long lines and runs of eight words that also appear in the SDK, and exits with 1 if there are any. It finds copied wording only, not paraphrase, and it reads no binary files. Some matches are expected and harmless (HTML boilerplate, one-line API calls, the shape of a map object in a test); read each one and rewrite anything that is SDK wording. Run it before each push.
 
 ## Chase the Pizza
 

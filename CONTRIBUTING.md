@@ -10,7 +10,7 @@ Open an issue and say what you ran (the page, or the `node tools/...` command), 
 
 Please do not paste anything from the Portal SDK or the game into an issue, a pull request, a test or a document: no SDK scripts, maps, scenes, strings, declaration text or documentation, and no game assets. This project describes behaviour in its own words and tests it with small synthetic scripts and maps. If a fix depends on how the SDK behaves, describe the behaviour you saw and how you saw it.
 
-If you have your own copy of the SDK, `node tools/check-sdk-overlap.mjs` compares this repository's history with it; see [DEVELOPERS.md](DEVELOPERS.md).
+If you have your own copy of the SDK, `node tools/check-sdk-overlap.mjs` compares the commits you are about to push with it; see [DEVELOPERS.md](DEVELOPERS.md).
 
 ## Making a change
 

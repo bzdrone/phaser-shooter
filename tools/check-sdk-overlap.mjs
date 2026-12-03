@@ -1,11 +1,14 @@
-// Checks that nothing from your own Portal SDK has been copied into this repository's history. It reads the text files of the SDK
-// folder, then looks at every line ever added on a branch for (1) a long line that also appears in the SDK and (2) a run of
-// words that also appears there. It finds copied wording only: it cannot tell a paraphrase from original writing, and it reads
+// Checks that nothing from your own Portal SDK has been copied into this repository. It reads the text files of the SDK folder, then
+// looks at every line added by the commits you have not pushed yet (or since a commit you name, or in the whole history) for (1) a
+// long line that also appears in the SDK and (2) a run of words that also appears there. It finds copied wording only: it cannot tell a paraphrase from original writing, and it reads
 // no binary files. Generic matches (licence boilerplate, one-line API calls) are expected; read each one.
 //
-//   node tools/check-sdk-overlap.mjs [--sdk <folder>] [--rev main] [--min-line 40] [--words 8]
+//   node tools/check-sdk-overlap.mjs [--sdk <folder>] [--rev main] [--since <ref> | --all] [--min-line 40] [--words 8]
 //
-// The SDK is found as for prepare-portal (see sdk-convert.mjs). Exit code 1 when anything matched.
+// By default it checks the commits of the branch (--rev, default main) that its upstream branch does not have, which is what you
+// are about to push. --since <ref> checks the commits after a ref (a tag, a commit, origin/main); --all checks the whole history,
+// which is worth doing after a change to the rules. The SDK is found as for prepare-portal (see sdk-convert.mjs). Exit code 1 when
+// anything matched.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -72,9 +75,19 @@ export function findOverlaps(added, index) {
     return [...results.values()];
 }
 
-/** Every line added on `rev` as `{ commit, file, text }`, oldest first. */
-export function readAddedLines(rev, cwd) {
-    const output = execFileSync('git', ['log', rev, '--reverse', '-p', '--no-color', '--no-renames', '--format=@@COMMIT %h'], { cwd, encoding: 'utf8', maxBuffer: 1 << 30 });
+/** The upstream branch of `rev` (for example origin/main), or undefined when it has none. */
+export function upstreamOf(rev, cwd) {
+    try { return execFileSync('git', ['rev-parse', '--abbrev-ref', '--symbolic-full-name', `${rev}@{upstream}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined; } catch { return undefined; }
+}
+
+/** How many commits `rev` has after `since` (all of them when `since` is not given). */
+export function countCommits(rev, cwd, since) {
+    return Number(execFileSync('git', ['rev-list', '--count', since ? `${since}..${rev}` : rev], { cwd, encoding: 'utf8' }).trim());
+}
+
+/** Every line added on `rev` after `since` (the whole history when it is not given) as `{ commit, file, text }`, oldest first. */
+export function readAddedLines(rev, cwd, since) {
+    const output = execFileSync('git', ['log', since ? `${since}..${rev}` : rev, '--reverse', '-p', '--no-color', '--no-renames', '--format=@@COMMIT %h'], { cwd, encoding: 'utf8', maxBuffer: 1 << 30 });
     const added = [];
     let commit = '', file = '';
     for (const row of output.split('\n')) {
@@ -89,12 +102,20 @@ const option = (args, name, fallback) => { const at = args.indexOf(name); return
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
+    const repo = fileURLToPath(new URL('../', import.meta.url));
+    const rev = option(args, '--rev', 'main');
+    const since = args.includes('--all') ? undefined : option(args, '--since') ?? upstreamOf(rev, repo);
+    if (!since && !args.includes('--all')) {
+        console.error(`${rev} has no upstream branch, so there is no "since the last push". Pass --since <ref> (a commit or tag you published) or --all for the whole history.`);
+        process.exit(2);
+    }
+    const commits = countCommits(rev, repo, since);
+    if (!commits) { console.log(`No commits on ${rev} after ${since}: nothing to check.`); process.exit(0); }
     const sdk = findSdk({ explicit: option(args, '--sdk') });
     if (!sdk) { console.error('No Portal SDK found. Pass --sdk <folder> or set PORTAL_SDK.'); process.exit(2); }
     const index = buildIndex(readSdkTexts(sdk.root), { minLine: Number(option(args, '--min-line', 40)), words: Number(option(args, '--words', 8)) });
-    const repo = fileURLToPath(new URL('../', import.meta.url));
-    const results = findOverlaps(readAddedLines(option(args, '--rev', 'main'), repo), index);
-    console.log(`Compared the history of ${option(args, '--rev', 'main')} with the SDK at ${sdk.root}: ${results.length} match${results.length === 1 ? '' : 'es'}.`);
+    const results = findOverlaps(readAddedLines(rev, repo, since), index);
+    console.log(`Compared ${commits} commit${commits === 1 ? '' : 's'} of ${rev}${since ? ` after ${since}` : ' (the whole history)'} with the SDK at ${sdk.root}: ${results.length} match${results.length === 1 ? '' : 'es'}.`);
     for (const r of results) console.log(`${r.commit} ${r.file} [${r.kind}] ${r.text.slice(0, 140)}\n    also in the SDK: ${r.sdkFile}`);
     process.exitCode = results.length ? 1 : 0;
 }
