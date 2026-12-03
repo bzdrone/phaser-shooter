@@ -10,6 +10,7 @@ import { World, vec } from './world.js';
 /** Metres per second for `mod.MoveSpeed` values (estimates, not measurements). */
 const MOVE_SPEED = { Walk: 2, Run: 4, Sprint: 6 };
 const ARRIVED = 3; // metres
+const DEFEND_RADIUS = 15; // metres: how close a simulated defender stands to an MCOM that is not armed
 const SEPARATION = 0.8; // metres: soldiers closer than this are pushed apart rather than stacking on one spot
 const HUMAN_SPEED = 6; // m/s: an estimate of a Portal sprint, matching PORTAL_HUMAN_SPEED in the shooter
 
@@ -396,7 +397,9 @@ export class PortalSimulation {
         const speed = MOVE_SPEED[player.moveSpeed] ?? MOVE_SPEED.Run;
         const dx = goal.position.x - player.position.x, dz = goal.position.z - player.position.z;
         const distance = Math.hypot(dx, dz);
-        const radius = order?.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : ARRIVED;
+        // A simulated defender holds a ring around an MCOM that is not armed instead of standing on it, and closes in to defuse once it is.
+        const holding = !order && goal.type === 'MCOM' && player.team.id === 2 && goal.state !== 'armed';
+        const radius = order?.kind === 'defend' ? Math.max(order.maxDistance ?? 0, ARRIVED) : holding ? DEFEND_RADIUS : ARRIVED;
         if (distance <= radius) {
             if (order?.kind === 'moveTo') {
                 player.behavior = undefined;

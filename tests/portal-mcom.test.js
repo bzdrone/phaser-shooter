@@ -111,3 +111,15 @@ test('simulated players fill the teams, head for enabled MCOMs and fight on thei
     assert.ok(attacker.position.x > before, 'the attacker moved toward the MCOM with no orders');
     sim.dispose();
 });
+
+test('a simulated defender holds a ring around an MCOM that is not armed, and closes in to defuse once it is armed', async () => {
+    const { sim, mcom } = await create();
+    const defender = at(sim, 2, 200);
+    defender.simulated = true;
+    await sim.step(60);
+    const held = Math.hypot(defender.position.x - mcom.position.x, defender.position.z - mcom.position.z);
+    assert.ok(held > 10 && held <= 16, `stands about 15 m away, not on it (${held.toFixed(1)} m)`);
+    Object.assign(mcom, { state: 'armed', fuse: 100 }); // armed by someone, with no fight to stop the defender on the way
+    await sim.step(10);
+    assert.ok(Math.hypot(defender.position.x - mcom.position.x, defender.position.z - mcom.position.z) <= 4, 'the defender closed in on the armed MCOM');
+});
