@@ -2,11 +2,13 @@
 
 A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checking Battlefield 6 Portal experience scripts. A companion to [Arcade Shooter](https://github.com/bzdrone/arcade-shooter).
 
-![The simulator's map view of the Hold the Point example: two teams of simulated soldiers fighting over the capture point in the middle, with the script's banner and score at the top.](docs/images/hold-the-point-map.png)
+![The simulator's map view of the Hold the Point example: two teams of simulated soldiers fighting over the capture point in the middle, with the script's banner and score at the top.](public/images/hold-the-point-map.png)
 
 *The simulator's map view running the included example. The image is code-rendered by `tools/render-portal-map.mjs`; no generative model made it.*
 
 > **Unofficial.** A community project, not affiliated with or endorsed by Electronic Arts, DICE or Microsoft. Battlefield and Portal are trademarks of Electronic Arts; MakeCode and Arcade are Microsoft's. This repository contains no EA code, no SDK files or samples, and no EA maps, fonts or game assets; the included example is original. The simulator uses the Portal scripting API's names so that your own scripts can run; you bring your own script and map, or try the small example here.
+
+**Try it in your browser, nothing to install:** the [project site](https://bzdrone.github.io/phaser-shooter/) runs the bundled experiences.
 
 **Status:** early and experimental. It is a development aid and a learning project, not a replacement for the real game. The simulator guesses where it must, and [ASSUMPTIONS.md](ASSUMPTIONS.md) lists every guess.
 
@@ -21,7 +23,7 @@ A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checki
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22.12 or newer (24 or newer for the simulator and the tests) and Git.
+You need [Node.js](https://nodejs.org) 24 or newer and Git.
 
 ```sh
 git clone https://github.com/bzdrone/phaser-shooter.git

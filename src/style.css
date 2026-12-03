@@ -53,3 +53,17 @@ label { color: #d5e4f4; } select { margin-left: 6px; padding: 8px; border-radius
 .hub .card[hidden] { display: none; }
 .hub h2 { margin: 0 0 8px; font-size: 1.15rem; }
 .hub p { margin: 0; color: #aebdd2; overflow-wrap: anywhere; }
+.lead { font-size: 1.15rem; color: #d6deec; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+a.button { display: inline-block; padding: 10px 16px; border: 1px solid #79cdbd; border-radius: 6px; background: #203e40; color: #fff; text-decoration: none; font-weight: 600; }
+a.button:hover { background: #2e5558; }
+a.button.primary { background: #79cdbd; color: #0f1a1c; }
+a.button.primary:hover { background: #9dded3; }
+a.button:focus-visible { outline: 3px solid #fff609; outline-offset: 3px; }
+.shot { margin: 24px 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid #2b3a57; border-radius: 8px; }
+.shot figcaption { margin-top: 8px; color: #aebdd2; font-size: .9rem; }
+main h2 { margin: 32px 0 8px; font-size: 1.3rem; }
+.hub h3 { margin: 0 0 8px; font-size: 1.15rem; }
+pre { overflow-x: auto; padding: 12px 14px; background: #182237; border: 1px solid #2b3a57; border-radius: 8px; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
