@@ -32,7 +32,7 @@ Use plain ES modules for the dependency-free foundation. This lets Node's built-
 - `src/examples/chase-the-pizza.js`: selective port of the MakeCode tutorial, including sprite art.
 - `src/main.js`: pizza browser host: it composes the screen with `scene-render.js`, `info-hud.js` and `game-over.js`, uploads it with `surface-renderer.js`, and bridges the keyboard and restart. `src/core/info-hud.js` and `game-over.js` are ports of MakeCode's score and countdown HUD and its game over screen (melt effect, dialog, cursor). Vite supplies development serving and production bundling.
 - `src/core/drawing.js`, `font8.js`, `rgba-image.js`: Arcade-derived clipped drawing and bitmap text shared by indexed gameplay images and the high-resolution RGB/alpha UI surface.
-- `src/portal/ui.js`: dependency-free Portal widget hierarchy, layout, styles, and software rasterization.
+- `src/portal/ui.js`: dependency-free Portal widget hierarchy, layout, styles and input. It holds the widget model only and hands drawing to a renderer (see "Two UI renderers"). `src/portal/ui-arcade.js` is the Arcade-derived renderer (default); `src/phaser/ui-phaser.js` is the Phaser renderer.
 - `src/portal/scheduler.js`, `modlib.js`, `core-api.js`, `host.js`: the rules runtime, independent of Phaser. A virtual-time scheduler (`mod.Wait`), the `modlib` helpers and condition states, the object-independent `mod` API (variables, arrays, math, vectors, messages), and a host that loads a prepared script, ticks its Ongoing rules and dispatches events. Strict mode throws on an unimplemented `mod` function; probe mode records it.
 - `src/portal/world-view.js`, `hud.js`, `map-view.js`, `src/simulator-main.js`, `simulator.html`: the views of a simulated experience and the development-only page that hosts them. `WorldView` is the gameplay view: a camera following the controlled soldier over the combat area's floor, drawn at Arcade resolution (4 px per metre) with the deathmatch's soldier sprites (`createSoldierImage` in `engine.js`), floor tile and palette (`src/core/palette.js`), and scaled by a whole factor (12, 10, 8 or 6) to the 1920×1080 UI reference so Portal UI at native resolution lines up with it. `MapView` is the whole-map overview. `ConquestHud` builds the stand-in for the native Conquest HUD (tickets, health) from ordinary Portal UI widgets. `debug.js` holds the debug actions (teleport targets sorted by distance, teleport, respawn, heal) as plain logic; the page's HTML Debug panel only renders and calls them. They are developer conveniences, not Portal behaviour. The page has WASD, fire, zoom, overview, pause and time scaling. `tools/render-portal-map.mjs` renders the same view to a PNG headlessly. `tools/prepare-portal.mjs` reads an experience folder (or named files) and writes `local/portal-preview/<name>.js` (`--name`, default `experience`); the page loads one with `?experience=<name>`.
 - `tools/sdk-convert.mjs`: turns Godot scenes into maps by running the converter of the creator's own Portal SDK (nothing of it is copied here).
@@ -57,6 +57,21 @@ Real Battlefield 6 Portal UI support is the highest-priority extension. Do not c
 
 The pizza example stays 160×120 as a compatibility fixture. Use **1920×1080 (16:9)** as the working reference viewport for the future shooter/Portal UI host, scaled uniformly to fit the browser. This is a project baseline for developing SDK-style layouts, not a claim that Portal's root has been measured at that size. Do not equate physical monitor resolution with Portal UI units. Use the SDK sample experiences as the practical implementation reference; do not block initial UI work on exhaustive in-game measurement.
 
+### Two UI renderers
+
+One widget model (`src/portal/ui.js`) is drawn by either of two renderers. They serve different goals, and both are kept.
+
+| | Arcade renderer | Phaser renderer |
+|---|---|---|
+| Driven by | MakeCode Arcade compatibility | Portal's look |
+| Code | `src/portal/ui-arcade.js` | `src/phaser/ui-phaser.js` |
+| Draws with | the Arcade-derived layer: indexed or RGB/alpha images, the 8 px bitmap font, uploaded as one texture (`surface-renderer.js`) | Phaser Graphics and Text: smooth text in a system font stack, real gradients and outlines, one object per widget |
+| Used by | the shooter, the simulator (default, `?ui=arcade`) | the simulator only (`?ui=phaser`) |
+| Limits | blocky text (one bitmap font, scaled), no anti-aliased shapes | needs the browser's fonts, so text metrics vary between machines |
+| Both | `Blur` is a darkened fill, and images are labelled boxes | |
+
+The Arcade renderer is the foundation and the compatibility path: it needs no Phaser and no DOM, so it is covered by plain Node tests. The Phaser renderer exists because Portal creators expect readable, smooth UI that the Arcade layer cannot draw. It is the documented exception to "no Phaser text or widgets" (see AGENTS.md): Phaser-specific drawing is used here only because the Arcade layer cannot supply it, and layout, visibility, input and text stay in the shared model. Neither renderer's look is claimed to match Portal's exactly; see ASSUMPTIONS.md. Each project (the shooter, the simulator, a creator's own experience) makes clear which renderer it expects, so neither is the answer for every use; the page default is only a starting choice.
+
 ### Widget layout evidence
 
 Layouts in Portal's official sample experiences were used as the practical reference. They establish the widget model and typical dimensions, and are described here only in general terms:
@@ -68,7 +83,7 @@ Layouts in Portal's official sample experiences were used as the practical refer
 
 ### Drawing foundation
 
-Portal-style widgets must use the Arcade-derived drawing foundation wherever practical, not form a parallel Phaser-native or DOM UI system. Port suitable MIT-licensed Arcade/PXT image primitives and text rendering before independently reimplementing them. Support high-resolution UI drawing surfaces independently of the low-resolution gameplay surface; Arcade-derived does not mean limited to 160×120 or enlarged bitmap text.
+Portal-style widgets must use the Arcade-derived drawing foundation wherever practical, not form a parallel Phaser-native or DOM UI system. The one exception is the optional Phaser renderer described under "Two UI renderers". Port suitable MIT-licensed Arcade/PXT image primitives and text rendering before independently reimplementing them. Support high-resolution UI drawing surfaces independently of the low-resolution gameplay surface; Arcade-derived does not mean limited to 160×120 or enlarged bitmap text.
 
 Keep widget layout separate from drawing commands so parent-relative anchors, text alignment, visibility, and depth can be tested without a Phaser Scene. Extend the drawing backend for Portal needs such as RGB colors, alpha, and readable high-resolution text as required, preserving the Arcade-compatible indexed-color path. Decide font sources and rendering details during that implementation, with license review. Use Phaser-only facilities where the Arcade-derived layer cannot reasonably provide a capability, and record why; final texture upload/presentation is a natural Phaser responsibility.
 
@@ -90,7 +105,7 @@ Overlap callbacks are synchronous. Movement is calculated at frame start: changi
 
 ## Next work
 
-- **Script UI look** (smooth renderer built, matching the game still to do): the Arcade bitmap font is blocky and the game's is not, so it will not please Portal creators. The widget model has two renderers: the Arcade one (default) and a Phaser one (`?ui=phaser`, `src/phaser/ui-phaser.js`: Phaser Graphics and Text with a system font stack). Next: match the font, sizes, colours, corner shapes and button looks to screenshots of the game from the creator; then likely make the Phaser renderer the default. The Phaser renderer is the documented exception to "no Phaser text or widgets": the Arcade layer cannot draw a smooth font.
+- **Script UI look** (smooth renderer built, matching the game still to do): the Arcade bitmap font is blocky and the game's is not, so it will not please Portal creators. The widget model has two renderers (see "Two UI renderers"): the Arcade one (default) and a Phaser one (`?ui=phaser`). Next: match the font, sizes, colours, corner shapes and button looks to screenshots of the game from the creator; then likely make the Phaser renderer the default.
 - **Per-experience settings** (built in part): the experience export is the source (`teamComposition`, `mutators`), not a separate file. An export that sets the team sizes fills the teams whether or not the experience has AI spawners, and the page address overrides it under the export's own names (`?teamComposition.1.humanCapacity=4`, `?mutators.MaxPlayerCount_PerTeam=8`). Besieged needs 4 on team 1 and 0 on team 2: see the minimal export in UNSUPPORTED_MODS.md. Not built: acting on `aiCapacity`/`aiType` (backfill AI), and showing notes on the page.
 - **Backfill AI**: understand it (what the game adds, from the export's `teamComposition` `aiCapacity`/`aiType` and the `AiSpawnType` mutator) and simulate it, which Besieged needs to start correctly.
 - **API coverage report**: read the SDK's `code/types/mod/index.d.ts` (found like the converter) and list every declared `mod` function as implemented, ignored or missing, ranked by use in real scripts; and check every call the three template modes make is implemented.

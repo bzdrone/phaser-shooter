@@ -7,7 +7,7 @@ A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checki
 ## What is here
 
 - **Shooter:** deathmatch ported from Arcade Shooter. You and a bot teammate against two bots; first to ten eliminations.
-- **Portal experience simulator:** run your own Portal TypeScript experience on your map with simulated players, to check its rules, scoring and UI. Development only, and it is a stand-in for the real game.
+- **Portal experience simulator:** run your own Portal TypeScript experience on your map with simulated players, to check its rules, scoring and UI. Development only, and it is a stand-in for the real game. Your script's UI is drawn in one of two modes: the Arcade-derived renderer (default, with a bitmap font) or, with `?ui=phaser` on the page address, a smoother Phaser renderer that is closer to how Portal looks. See [PLAN.md](PLAN.md).
 - **Chase the Pizza:** the MakeCode Arcade tutorial, ported onto the same core, as a small compatibility check.
 
 ## Quick start

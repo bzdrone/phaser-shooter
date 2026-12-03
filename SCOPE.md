@@ -41,7 +41,7 @@ The current candidates, from the SDK's own examples: UI buttons, object movement
 - Real Battlefield terrain, navigation, physics, vehicles and aircraft
 - Audio, networking and anti-cheat
 - Balance, weapon feel and exact combat numbers (combat is a simple stand-in)
-- Exact visual parity with Portal's UI (fonts, blur and scaling are approximations)
+- Exact visual parity with Portal's UI (fonts, blur and scaling are approximations in both UI renderers: the default Arcade-derived one and the optional Phaser one, `?ui=phaser`)
 - Running blocks natively (use portal-rules to convert them first)
 - Screen-reader support in the games and demos: they follow MakeCode Arcade, which has none
 - Platforms other than Windows for converting Godot scenes (the rest runs wherever Node does)
