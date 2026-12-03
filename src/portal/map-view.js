@@ -80,7 +80,7 @@ export class MapView {
         this.scale = Math.min((width - 2 * margin) / spanX, (height - 2 * margin) / spanZ);
         this.offset = { x: (width - spanX * this.scale) / 2, y: (height - spanZ * this.scale) / 2 };
         this.fit = { scale: this.scale, offset: { ...this.offset } };
-        this.maxScale = Math.max(this.fit.scale, 12); // pixels per metre when zoomed all the way in
+        this.maxScale = Math.max(this.fit.scale, 32); // pixels per metre when zoomed all the way in (about 60 m across the 1920 px view)
     }
 
     /** Zooms by `factor` keeping the world point under `pixel` fixed; never farther out than the whole map or closer than maxScale. */
@@ -133,29 +133,35 @@ export class MapView {
         }
         for (const hq of world.all('HQ')) {
             const p = this.project(hq.position), color = TEAM_COLOR[hq.id] ?? NEUTRAL;
-            image.fillRect(p.x - 9, p.y - 9, 18, 18, color);
-            image.fillRect(p.x - 6, p.y - 6, 12, 12, GROUND);
-            image.print('HQ', p.x - 8, p.y - 4, color, 1);
+            image.fillRect(p.x - 16, p.y - 12, 32, 24, color);
+            image.fillRect(p.x - 14, p.y - 10, 28, 20, GROUND);
+            image.print('HQ', p.x - 12, p.y - 8, color, 2);
         }
         const points = world.all('CapturePoint').sort((a, b) => a.id - b.id);
         points.forEach((point, index) => {
             const area = point.CaptureArea?.points?.map(p => this.project(p));
             if (area) strokePolygon(image, area, TEAM_COLOR[point.owner.id], 2);
             const p = this.project(point.position);
-            disc(image, p.x, p.y, 16, [20, 28, 36, 255]);
-            if (point.owner.id !== 0) disc(image, p.x, p.y, 15, TEAM_COLOR[point.owner.id]);
-            else disc(image, p.x, p.y, 15, TEAM_COLOR[point.progressTeam.id], Math.max(0, Math.min(1, point.progress)));
-            if (point.owner.id !== 0 && point.progress < 1) disc(image, p.x, p.y, 8, [20, 28, 36, 255], 1 - point.progress);
-            ring(image, p.x, p.y, 16, WHITE);
-            image.print(String.fromCharCode(65 + index), p.x - 3, p.y - 4, [10, 14, 18, 255], 1);
+            disc(image, p.x, p.y, 22, [20, 28, 36, 255]);
+            if (point.owner.id !== 0) disc(image, p.x, p.y, 21, TEAM_COLOR[point.owner.id]);
+            else disc(image, p.x, p.y, 21, TEAM_COLOR[point.progressTeam.id], Math.max(0, Math.min(1, point.progress)));
+            if (point.owner.id !== 0 && point.progress < 1) disc(image, p.x, p.y, 11, [20, 28, 36, 255], 1 - point.progress);
+            ring(image, p.x, p.y, 22, WHITE);
+            image.print(String.fromCharCode(65 + index), p.x - 9, p.y - 12, [10, 14, 18, 255], 3); // a letter that stays readable at any zoom
         });
+        // An enabled MCOM carries the letter the objective markers give it (by id among the enabled ones); others show an M.
+        const live = world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed').sort((a, b) => a.id - b.id);
         for (const mcom of world.all('MCOM')) {
             if (mcom.state === 'destroyed') continue;
             const p = this.project(mcom.position);
             const color = !mcom.enabled ? [78, 96, 108, 255] : mcom.state === 'armed' ? [255, 170, 40, 255] : WHITE;
-            image.fillRect(p.x - 7, p.y - 7, 14, 14, color);
-            image.fillRect(p.x - 5, p.y - 5, 10, 10, GROUND);
-            image.print('M', p.x - 2, p.y - 4, color, 1);
+            image.fillRect(p.x - 11, p.y - 11, 22, 22, color);
+            image.fillRect(p.x - 9, p.y - 9, 18, 18, GROUND);
+            image.print(mcom.enabled ? String.fromCharCode(65 + live.indexOf(mcom)) : 'M', p.x - 6, p.y - 8, color, 2);
+            if (mcom.state === 'armed') { // the seconds left before it blows
+                const seconds = String(Math.max(0, Math.ceil(mcom.fuse)));
+                image.print(seconds, p.x - seconds.length * 6, p.y + 14, color, 2);
+            }
         }
         for (const tracer of this.simulation.combat?.tracers ?? []) {
             const a = this.project(tracer.from), b = this.project(tracer.to);
