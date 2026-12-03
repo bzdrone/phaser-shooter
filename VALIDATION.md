@@ -16,6 +16,8 @@ The built-in Node test runner covers indexed images, kind allocation, centered s
 
 The renderer unit test uses a fake Phaser Graphics object to verify palette lookup, drawing order, hidden sprites, pixel positions, and resource disposal. This is an adapter contract test, distinct from browser validation. Pizza tests cover image-text parsing, directional input, score, countdown reset/stop/expiry, default game-over freezing, collection, relocation, and fresh game state.
 
+`tests/drawing-shapes.test.js` checks line endpoints, clipping and tie-breaking, rectangle outlines, circle outlines and filled circles against source-derived examples, including radius zero. This is not a pixel comparison with the Arcade simulator.
+
 ## Arcade comparison
 
 Expected behavior is derived from the upstream sources recorded in THIRD_PARTY_NOTICES.md. The tests currently exercise this implementation only; they do not execute PXT or compare live runtimes.

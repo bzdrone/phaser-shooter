@@ -1,5 +1,5 @@
 // Arcade-derived image semantics; see THIRD_PARTY_NOTICES.md.
-import { fillRect, drawTransparentImage, print } from './drawing.js';
+import { fillRect, drawLine, drawRect, drawCircle, fillCircle, drawTransparentImage, print } from './drawing.js';
 export class ArcadeImage {
     #pixels;
 
@@ -46,6 +46,10 @@ export class ArcadeImage {
     }
 
     fillRect(x, y, width, height, color) { fillRect(this, x, y, width, height, color); }
+    drawLine(x0, y0, x1, y1, color) { drawLine(this, x0, y0, x1, y1, color); }
+    drawRect(x, y, width, height, color) { drawRect(this, x, y, width, height, color); }
+    drawCircle(x, y, radius, color) { drawCircle(this, x, y, radius, color); }
+    fillCircle(x, y, radius, color) { fillCircle(this, x, y, radius, color); }
     drawTransparentImage(source, x, y) { drawTransparentImage(this, source, x, y); }
     print(text, x, y, color = 1, scale = 1, font) { print(this, text, x, y, color, scale, null, font); }
 
