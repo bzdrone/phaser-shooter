@@ -42,6 +42,8 @@ export function readExperienceSettings(experience) {
         const capacity = whole(composition.get(team)?.humanCapacity) ?? fallback;
         if (capacity !== undefined) { settings.humanCapacity[team] = capacity; settings.teamsFromExport = true; }
     }
+    // The export asks the game itself to add AI (the Rush template does). Only its presence is kept: the simulator does not simulate it.
+    if (Number.isInteger(experience.mutators?.AiSpawnType)) settings.aiSpawnType = experience.mutators.AiSpawnType;
     return settings;
 }
 
@@ -57,9 +59,41 @@ export function overrideSettings(settings, params) {
     const perTeam = read('mutators.MaxPlayerCount_PerTeam');
     for (const team of [1, 2]) {
         const capacity = read(`teamComposition.${team}.humanCapacity`) ?? perTeam;
-        if (capacity !== undefined) { result.humanCapacity[team] = capacity; result.teamsFromExport = true; }
+        if (capacity !== undefined) { result.humanCapacity[team] = capacity; result.teamsFromExport = true; result.teamsFromAddress = true; }
     }
     return result;
+}
+
+/**
+ * Whether the simulator fills the teams with simulated players, and why. The export's (or the address's) team sizes fill the teams;
+ * with neither, an experience with no AI spawners is filled because it expects people (or the engine's backfill AI), and one with
+ * AI spawners is left to its own script. (A capacity is a ceiling, not a lobby size: filling to it makes a full lobby.)
+ * @param {ReturnType<typeof overrideSettings>} settings
+ * @param {boolean} hasSpawners whether the map has AI spawners
+ */
+export function teamFillPlan(settings, hasSpawners) {
+    const reason = settings.teamsFromAddress ? 'address' : settings.teamsFromExport ? 'export' : !hasSpawners ? 'no-ai-spawners' : 'none';
+    return { fill: reason !== 'none', reason, capacity: settings.humanCapacity, ...(settings.aiSpawnType !== undefined && { aiSpawnType: settings.aiSpawnType }) };
+}
+
+const PARTLY_FULL = '?teamComposition.1.humanCapacity=4&teamComposition.2.humanCapacity=4';
+
+/**
+ * The sentence the simulator page shows about who is in the match, so a filled lobby is never a surprise.
+ * @param {ReturnType<typeof teamFillPlan>} plan
+ * @param {{hasSpawners: boolean, blue: number, red: number}} counts the people simulated on each team, you included
+ */
+export function lobbyNote(plan, { hasSpawners, blue, red }) {
+    const who = `${blue} on Blue and ${red} on Red, you included`;
+    const partly = `To try a partly filled lobby, add ${PARTLY_FULL} to the page address.`;
+    const topUp = hasSpawners ? ' A script that tops its teams up with its own AI will find no room, so it spawns none.' : '';
+    const engineAi = plan.aiSpawnType === undefined ? '' : ` The export sets the AiSpawnType mutator (${plan.aiSpawnType}), so the real game would also add AI of its own; the simulator does not simulate that, and the simulated people stand in for it.`;
+    switch (plan.reason) {
+        case 'export': return `Teams filled from your export's capacity: ${who}. A capacity is a ceiling, not a lobby size, so this is a full lobby.${topUp}${engineAi} ${partly}`;
+        case 'address': return `Teams set from the page address: ${who}.${topUp}${engineAi}`;
+        case 'no-ai-spawners': return `This experience spawns no AI of its own, so simulated players stand in for the people (and for any backfill AI the game would add): ${who}. The default is 16 a side when there is no export.${engineAi} ${partly}`;
+        default: return `Only you are simulated. This experience has AI spawners, so its own script fills the teams with AI. To simulate people as well, add ${PARTLY_FULL} to the page address.`;
+    }
 }
 
 /** Decodes one attachment's base64 payload as a spatial map; null when it is not one. */

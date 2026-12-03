@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
 import { PhaserUIRenderer } from './phaser/ui-phaser.js';
-import { DEFAULT_SETTINGS, overrideSettings } from './portal/experience.js';
+import { DEFAULT_SETTINGS, lobbyNote, overrideSettings, teamFillPlan } from './portal/experience.js';
 import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
 import { ConquestHud } from './portal/hud.js';
@@ -108,7 +108,11 @@ async function restart() {
     // (see overrideSettings). Overridden teams fill whether or not the experience has AI spawners; the simulated players
     // stand in for people (and for backfill AI), so the human takes a slot and the rest are filled.
     const settings = overrideSettings(prepared.settings ?? DEFAULT_SETTINGS, new URLSearchParams(location.search));
-    if (!simulation.world.all('Spawner').length || settings.teamsFromExport) simulation.fillTeams(settings.humanCapacity);
+    const hasSpawners = simulation.world.all('Spawner').length > 0;
+    const plan = teamFillPlan(settings, hasSpawners);
+    if (plan.fill) simulation.fillTeams(settings.humanCapacity);
+    const people = team => simulation.world.players.filter(p => !p.ai && p.team.id === team).length;
+    $('lobby').textContent = lobbyNote(plan, { hasSpawners, blue: people(1), red: people(2) });
     if (prepared.settings?.name) document.title = `${prepared.settings.name}: ${document.title.split(': ').pop()}`;
     hud = new ConquestHud(simulation);
     // For debugging in the browser console: portalDebug.ui() prints the UI widget tree, portalDebug.simulation is the match.

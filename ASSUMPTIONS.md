@@ -95,7 +95,7 @@ Any row can be wrong, including an **inferred** one and one a test already locks
 | Line of sight, cover, recoil, projectile travel | not simulated | `combat.js` | limitation |
 | The controlled soldier's shot | auto-aims at the nearest enemy in range; with none, fires along its facing and hits only what is within 1 m of the line | `combat.js` | guess |
 | `AISetTarget`, vehicles, equipment | not simulated | `api.js` | limitation |
-| Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to the experience's human capacity (read from the export's `teamComposition`, else its per-team maximum, else 16), go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people | `simulation.js` `fillTeams`, `objectiveGoal` | guess |
+| Experiences with no AI spawners (Rush) | simulated players (human-like to the script) fill each team to the experience's human capacity (read from the export's `teamComposition`, else its per-team maximum, else 16), go to enabled MCOMs or the nearest unheld capture point, and fight; they are a stand-in for people. An export's (or the address's) team sizes fill the teams whether or not the experience has AI spawners, and a capacity is a ceiling, so that is a full lobby in which a script's own AI top-up spawns nothing; the page says so in its lobby note | `simulation.js` `fillTeams`, `objectiveGoal`, `experience.js` `teamFillPlan` | guess |
 | A call that acts on an object that does not exist (such as `EnableHQ` for a missing sector) | does nothing, recorded in `host.warnings` | `api.js` | inferred (the Rush template does it) |
 
 ## Props (walls, crates, barriers)
