@@ -12,6 +12,7 @@ import zlib from 'node:zlib';
 import { DEFAULT_SETTINGS } from '../src/portal/experience.js';
 import { ConquestHud } from '../src/portal/hud.js';
 import { MapView } from '../src/portal/map-view.js';
+import { ObjectiveMarkers } from '../src/portal/objective-markers.js';
 import { PortalSimulation } from '../src/portal/simulation.js';
 import { WorldView } from '../src/portal/world-view.js';
 
@@ -49,9 +50,10 @@ export function encodePng(width, height, rgba) {
 
 /**
  * The world surface scaled up by a whole factor to the UI's size (nearest neighbour, like the page) with the UI surface
- * alpha-blended over it, as opaque RGBA bytes.
+ * alpha-blended over it, as opaque RGBA bytes. An optional markers surface (a whole fraction of the UI size, as the page draws the
+ * objective markers) goes between them.
  */
-export function composite(world, ui) {
+export function composite(world, ui, markers) {
     const factor = ui.width / world.width;
     if (!Number.isInteger(factor) || world.height * factor !== ui.height) throw new RangeError('The world surface must scale to the UI size by a whole factor');
     const out = new Uint8ClampedArray(ui.width * ui.height * 4);
@@ -59,7 +61,12 @@ export function composite(world, ui) {
         const i = (y * ui.width + x) * 4;
         const w = (Math.floor(y / factor) * world.width + Math.floor(x / factor)) * 4;
         const alpha = ui.data[i + 3] / 255;
-        for (let c = 0; c < 3; c++) out[i + c] = ui.data[i + c] * alpha + world.data[w + c] * (1 - alpha);
+        const m = markers ? (Math.floor(y * markers.height / ui.height) * markers.width + Math.floor(x * markers.width / ui.width)) * 4 : -1;
+        const markerAlpha = m >= 0 ? markers.data[m + 3] / 255 : 0;
+        for (let c = 0; c < 3; c++) {
+            const below = markerAlpha ? markers.data[m + c] * markerAlpha + world.data[w + c] * (1 - markerAlpha) : world.data[w + c];
+            out[i + c] = ui.data[i + c] * alpha + below * (1 - alpha);
+        }
         out[i + 3] = 255;
     }
     return out;
@@ -80,6 +87,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });
     if (!simulation.world.all('Spawner').length) simulation.fillTeams((module.settings ?? DEFAULT_SETTINGS).humanCapacity); // no AI spawners: simulated players fill the teams, as on the page
     const hud = new ConquestHud(simulation);
+    const markers = new ObjectiveMarkers(simulation);
     await simulation.start();
     for (let t = 0; t < seconds; t += 0.5) await simulation.step(0.5);
     if (flags.includes('--follow-nearest-fight')) {
@@ -95,7 +103,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     await mkdir(path.dirname(outFile), { recursive: true });
     const ui = simulation.ui.surface;
     const world = view.surface;
-    await writeFile(outFile, encodePng(ui.width, ui.height, composite(world, ui)));
+    if (!flags.includes('--overview')) markers.render(view);
+    await writeFile(outFile, encodePng(ui.width, ui.height, composite(world, ui, flags.includes('--overview') ? undefined : markers.surface)));
     const errors = simulation.host.errors.length, unsupported = simulation.host.unsupported.size;
     console.log(`Wrote ${outFile}: ${simulation.time.toFixed(0)} s, ${simulation.world.players.length} soldiers, ${errors} script errors, ${unsupported} unsupported calls`);
     simulation.dispose();
