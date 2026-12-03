@@ -18,6 +18,8 @@ The renderer unit test uses a fake Phaser Graphics object to verify palette look
 
 `tests/drawing-shapes.test.js` checks line endpoints, clipping and tie-breaking, rectangle outlines, circle outlines and filled circles against source-derived examples, including radius zero. This is not a pixel comparison with the Arcade simulator.
 
+`tests/sdk-overlap.test.js` checks the SDK overlap tool on synthetic text: long-line and word-run matches, ignored files, one report per match, SDK folder reading and git history reading. The tool's result on the real history depends on your SDK and is not part of the suite; see DEVELOPERS.md.
+
 ## Arcade comparison
 
 Expected behavior is derived from the upstream sources recorded in THIRD_PARTY_NOTICES.md. The tests currently exercise this implementation only; they do not execute PXT or compare live runtimes.

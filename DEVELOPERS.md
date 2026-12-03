@@ -20,6 +20,16 @@ npm run preview  # serve the production build locally
 
 The build includes third-party license notices under `dist/licenses/`. Vite warns about the large Phaser bundle; the build still succeeds. Nothing is published by these commands. The simulator is development-only and is not part of the build.
 
+## Check that nothing from the SDK was copied
+
+This repository must contain only behaviour inferred for the simulation, never SDK text or data. With your own SDK installed, compare every line ever added on `main` with the SDK's text files:
+
+```sh
+node tools/check-sdk-overlap.mjs [--sdk <folder>] [--rev main]
+```
+
+It reports long lines and runs of eight words that also appear in the SDK, and exits with 1 if there are any. It finds copied wording only, not paraphrase, and it reads no binary files. Some matches are expected and harmless (HTML boilerplate, one-line API calls, the shape of a map object in a test); read each one and rewrite anything that is SDK wording. Run it before a push.
+
 ## Chase the Pizza
 
 Run `npm run dev` and open `/pizza.html` at the address Vite prints (normally `http://127.0.0.1:5173/`). Use **WASD or arrow keys** to move and **R** or the Restart button to restart. Collecting pizza adds a point, relocates it randomly, and resets a three-second countdown. Both sprites start centered, so the first pizza is collected automatically, as in the tutorial. The player stays within the screen as a browser convenience.
