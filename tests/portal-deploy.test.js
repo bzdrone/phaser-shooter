@@ -131,3 +131,18 @@ test('mod.SpawnPlayerFromSpawnPoint called from OnPlayerUndeploy deploys the pla
     assert.ok(sim.host.warnings.some(w => /no such spawn point/.test(w)));
     sim.dispose();
 });
+
+test('a person who could not deploy when the match started deploys once deploying is switched on', async () => {
+    const { sim, log, mod } = await create({ OnGameModeStarted: () => mod.EnableAllPlayerDeploy(false) });
+    const a = human(sim, 'a');
+    await sim.start();
+    await sim.step(5);
+    assert.equal(a.alive, false, 'still waiting while deploying is off');
+    mod.EnableAllPlayerDeploy(true);
+    await sim.step(0.1);
+    assert.equal(a.alive, true);
+    assert.deepEqual(log, [['deployed', 'a']], 'deployed once');
+    await sim.step(5);
+    assert.deepEqual(log, [['deployed', 'a']], 'and not again');
+    sim.dispose();
+});

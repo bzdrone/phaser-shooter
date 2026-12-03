@@ -273,6 +273,8 @@ export class PortalSimulation {
      * AI leave the game when killed.
      */
     async cleanUpDead() {
+        // A person who has not deployed yet (deploying was off when the match started) deploys once deploying is allowed.
+        for (const player of this.world.players.filter(p => !p.ai && !p.alive && p.diedAt === undefined && this.canDeploy(p))) await this.deploy(player);
         for (const player of this.world.players.filter(p => !p.alive && p.diedAt !== undefined)) {
             const waited = this.time - player.diedAt;
             const spawner = player.spawner;
