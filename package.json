@@ -4,7 +4,11 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "An Arcade-derived simulation core for a Phaser shooter",
+  "description": "A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checking Battlefield 6 Portal experience scripts (unofficial)",
+  "author": "bzdrone",
+  "repository": { "type": "git", "url": "git+https://github.com/bzdrone/phaser-shooter.git" },
+  "homepage": "https://github.com/bzdrone/phaser-shooter#readme",
+  "bugs": { "url": "https://github.com/bzdrone/phaser-shooter/issues" },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
