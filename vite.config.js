@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { devStopPlugin } from './tools/dev-stop.mjs';
 import { readFile } from 'node:fs/promises';
 
 // Expose only the deliberately prepared modules (local/portal-preview/<name>.js, simple names only), not other local working files or
@@ -11,7 +12,7 @@ export default defineConfig({
         watch: { ignored: ['**/local/**'] },
         fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/local/**'] },
     },
-    plugins: [{
+    plugins: [devStopPlugin(), {
         name: 'trusted-local-portal-preview',
         configureServer(server) {
             server.middlewares.use(async (req, res, next) => {

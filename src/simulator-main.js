@@ -316,6 +316,15 @@ function resetView() {
     setZoom(DEFAULT_ZOOM);
 }
 
+// Development only: stops the dev server this page came from; start it again with npm run dev.
+$('stop-server').onclick = async () => {
+    if (!window.confirm('Stop the development server? Start it again with npm run dev.')) return;
+    try { await fetch('/__dev/stop', { method: 'POST', headers: { 'x-dev-stop': '1' } }); } catch { /* the server went away before it answered */ }
+    game?.destroy(true);
+    $('status').textContent = 'The development server has stopped. Start it again with npm run dev, then reload this page.';
+    document.querySelectorAll('button').forEach(button => { button.disabled = true; });
+};
+
 try {
     // An explicit, locally prepared trusted artifact, excluded from production builds.
     const requested = new URLSearchParams(location.search).get('experience') ?? 'experience';
