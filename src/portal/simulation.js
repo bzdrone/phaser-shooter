@@ -237,12 +237,13 @@ export class PortalSimulation {
         }
     }
     /**
-     * `mod.UndeployPlayer`. A human goes back to the deploy screen. An AI soldier has none, so it leaves the game and the
-     * script's own AI top-up spawns a replacement: Breakthrough undeploys AI that spawned out of place and counts `AllPlayers`
+     * `mod.UndeployPlayer`. A human goes back to the deploy screen. An AI soldier has none, so it leaves the game, whether it is
+     * alive or lying dead, and the script's own AI top-up spawns a replacement: Breakthrough undeploys AI that spawned out of place and counts `AllPlayers`
      * to decide when to spawn more. (Inferred from that script; not observed.)
      */
     undeploy(player) {
-        if (!player.alive) return;
+        if (!this.world.players.includes(player)) return; // already gone
+        if (!player.alive && !player.ai) return; // a dead person is already waiting at the deploy screen
         player.alive = false;
         if (player.ai) {
             this.world.removePlayer(player);

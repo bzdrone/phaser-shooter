@@ -146,3 +146,25 @@ test('a person who could not deploy when the match started deploys once deployin
     assert.deepEqual(log, [['deployed', 'a']], 'and not again');
     sim.dispose();
 });
+
+test('UndeployPlayer makes an AI soldier leave the game whether it is alive or lying dead, and a person who is down just waits', async () => {
+    const { sim, log, mod } = await create();
+    const alive = sim.addSoldier({ team: 2, ai: true, name: 'alive bot' });
+    const dead = sim.addSoldier({ team: 2, ai: true, name: 'dead bot' });
+    const person = human(sim, 'person');
+    await sim.start();
+    sim.damage(dead, 1000);
+    sim.damage(person, 1000);
+    mod.UndeployPlayer(alive);
+    mod.UndeployPlayer(dead);
+    mod.UndeployPlayer(person);
+    await sim.step(0.1);
+    assert.equal(sim.world.players.includes(alive), false, 'the living bot left');
+    assert.equal(sim.world.players.includes(dead), false, 'the dead bot left too');
+    assert.equal(sim.world.players.includes(person), true, 'a person stays in the game');
+    mod.UndeployPlayer(dead); // a second call on a bot that is gone does nothing
+    assert.equal(log.filter(e => e[0] === 'undeploy' && e[1] === 'dead bot').length, 1, 'announced once');
+    await sim.step(6);
+    assert.equal(person.alive, true, 'the person deploys again after the redeploy time');
+    sim.dispose();
+});
