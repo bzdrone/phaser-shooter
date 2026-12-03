@@ -5,8 +5,9 @@ import { readFile } from 'node:fs/promises';
 // Expose only the deliberately prepared modules (local/portal-preview/<name>.js, simple names only), not other local working files or
 // browser profile data. This development-only endpoint is not a sandbox.
 export default defineConfig({
-    // The pizza example and the deathmatch are production pages; the Portal mod preview stays development-only.
-    build: { rollupOptions: { input: { main: 'index.html', pizza: 'pizza.html', shooter: 'shooter.html' } } },
+    // The landing page, the pizza example, the deathmatch and the simulator (which runs the built-in examples) are production pages.
+    base: './', // relative, so the build also works under a project path such as /phaser-shooter/
+    build: { rollupOptions: { input: { main: 'index.html', pizza: 'pizza.html', shooter: 'shooter.html', simulator: 'simulator.html' } } },
     server: {
         host: '127.0.0.1',
         watch: { ignored: ['**/local/**'] },

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SurfaceRenderer } from './phaser/surface-renderer.js';
 import { PhaserUIRenderer } from './phaser/ui-phaser.js';
+import { chooseExperience } from './portal/examples.js';
 import { DEFAULT_SETTINGS, lobbyNote, overrideSettings, teamFillPlan } from './portal/experience.js';
 import { hasNotes, scriptNotes } from './portal/notes.js';
 import { healHuman, respawnHuman, teleportTargets, teleportTo, teleportToPosition } from './portal/debug.js';
@@ -38,6 +39,17 @@ function refresh() {
 let mapIndex = 0;
 const currentMap = () => prepared.maps?.[mapIndex]?.map ?? prepared.map;
 const mapLabel = id => String(id).replace(/-ModBuilderCustom\d*$/i, '').replace(/^MP_/, '').replace(/_/g, ' ');
+/** Fills the example picker (changing it reloads the page on that example) and tells the page which one is showing. */
+function installExamplePicker(examples, choice) {
+    if (!examples.length) return;
+    const select = $('example-choice');
+    for (const example of examples) select.append(new Option(example.name, example.id));
+    if (choice.source === 'preview') select.prepend(new Option('Your prepared experience', ''));
+    select.value = choice.source === 'example' ? choice.id : '';
+    $('example-choice-label').hidden = false;
+    select.onchange = () => { if (select.value) location.search = `?example=${select.value}`; };
+}
+
 function installMapChoice() {
     const maps = prepared.maps ?? [];
     if (maps.length < 2) return;
@@ -316,6 +328,10 @@ function resetView() {
     setZoom(DEFAULT_ZOOM);
 }
 
+// The published site has no dev server to stop and shows the hosted note; development shows the other note.
+if (!import.meta.env.DEV) $('stop-server').hidden = true;
+$(import.meta.env.DEV ? 'hosted-note' : 'dev-note').hidden = true;
+
 // Development only: stops the dev server this page came from; start it again with npm run dev.
 $('stop-server').onclick = async () => {
     if (!window.confirm('Stop the development server? Start it again with npm run dev.')) return;
@@ -326,12 +342,20 @@ $('stop-server').onclick = async () => {
 };
 
 try {
-    // An explicit, locally prepared trusted artifact, excluded from production builds.
-    const requested = new URLSearchParams(location.search).get('experience') ?? 'experience';
-    if (!/^[a-z0-9-]+$/.test(requested)) throw new Error('the experience name must be lowercase letters, digits and hyphens');
-    const url = `/__portal-preview/${requested}.js`;
-    try { prepared = await import(/* @vite-ignore */ url); }
-    catch { throw new Error(`there is no prepared experience named "${requested}" (looked for local/portal-preview/${requested}.js)`); }
+    // The built-in examples run everywhere. In development a creator's own prepared experience (a trusted local artifact, never part
+    // of a build) is served too; with none prepared the page shows the first example instead.
+    const examples = await fetch(new URL('examples/index.json', location.href)).then(r => (r.ok ? r.json() : [])).catch(() => []);
+    const choice = chooseExperience({ params: new URLSearchParams(location.search), examples, dev: import.meta.env.DEV });
+    if (choice.error) throw new Error(choice.error);
+    const load = ({ source, id }) => import(/* @vite-ignore */ source === 'example' ? new URL(`examples/${id}.js`, location.href).href : `/__portal-preview/${id}.js`);
+    try { prepared = await load(choice); }
+    catch {
+        if (choice.source !== 'preview') throw new Error(`could not load the example "${choice.id}"`);
+        if (!choice.fallback) throw new Error(`there is no prepared experience named "${choice.id}" (looked for local/portal-preview/${choice.id}.js)`);
+        prepared = await load({ source: 'example', id: choice.fallback });
+        choice.source = 'example'; choice.id = choice.fallback;
+    }
+    installExamplePicker(examples, choice);
     if (!prepared.map) throw new Error('the prepared module has no map; prepare it with tools/prepare-portal.mjs');
     installMapChoice();
     await restart();
@@ -343,7 +367,7 @@ try {
     $('slower').onclick = () => { speedIndex = Math.max(0, speedIndex - 1); refresh(); };
     $('reset').onclick = () => { resetView(); game.canvas.focus(); };
     $('faster').onclick = () => { speedIndex = Math.min(SPEEDS.length - 1, speedIndex + 1); refresh(); };
-    $('overview').onclick = toggleOverview;
+    $('status').textContent = `Unavailable: ${error.message}.${import.meta.env.DEV ? ' To run your own experience, put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see PREPARING_EXPERIENCES.md).' : ''}`;
     $('zoom-in').onclick = () => zoom(-1);
     $('zoom-out').onclick = () => zoom(1);
     $('map-teleport').onclick = () => {

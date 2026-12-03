@@ -10,14 +10,15 @@
   "homepage": "https://github.com/bzdrone/phaser-shooter#readme",
   "bugs": { "url": "https://github.com/bzdrone/phaser-shooter/issues" },
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build:examples": "node tools/build-examples.mjs",
+    "dev": "npm run build:examples && vite --host 127.0.0.1",
+    "build": "npm run build:examples && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
     "check": "node tools/check-syntax.mjs"
   },
   "engines": {
-    "node": "^22.12.0 || >=24.0.0"
+    "node": ">=24.0.0"
   },
   "dependencies": {
     "phaser": "^4.2.1"
