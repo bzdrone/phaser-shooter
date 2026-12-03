@@ -330,7 +330,7 @@ try {
     installDebugPanel();
     window.addEventListener('pagehide', () => { simulation.dispose(); game.destroy(true); }, { once: true });
 } catch (error) {
-    $('status').textContent = `Unavailable: ${error.message}. Prepare your experience first: put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see PREPARING_EXPERIENCES.md).`;
+    $('status').textContent = `Unavailable: ${error.message}. Prepare an experience first. To try the included example, run node tools/prepare-portal.mjs examples/hold-the-point and reload this page. For your own, put your script, strings file and experience export in one folder and run node tools/prepare-portal.mjs <your-folder> (see PREPARING_EXPERIENCES.md).`;
     document.querySelectorAll('button').forEach(button => { button.disabled = true; });
     $('debug').hidden = true;
 }

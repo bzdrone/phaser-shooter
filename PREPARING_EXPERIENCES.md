@@ -1,6 +1,6 @@
 # Bring your own experience
 
-The development match page and the headless tools run **your** Portal experience script on **your** map. This repository ships none: no scripts, maps, strings, SDK code or game assets. If you only want to try the project, start with the shooter (`/shooter.html`) described in the README; it needs nothing extra.
+The development match page and the headless tools run **your** Portal experience script on **your** map. This repository ships none of yours or the game's: no Portal scripts, maps or strings from the SDK or the game, no SDK code and no game assets. The one experience it includes is a small original example, [Hold the Point](examples/hold-the-point/), written for this repository: run `node tools/prepare-portal.mjs examples/hold-the-point` to try the simulator without anything of your own. The shooter (`/shooter.html`) needs nothing extra.
 
 Everything here is development-only and local. The prepared output goes to the ignored `local/` folder and is never part of a build.
 
