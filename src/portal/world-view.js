@@ -223,7 +223,12 @@ export class WorldView {
         const armed = mcom.state === 'armed';
         const color = !mcom.enabled ? 11 : armed ? (Math.floor(this.simulation.time * 4) % 2 ? 4 : 2) : LABEL;
         image_box(this.image, p.x - 4, p.y - 4, 8, 8, color);
-        if (armed) this.image.fillRect(p.x - 4, p.y - 8, Math.round(8 * Math.max(0, mcom.fuse / mcom.fuseTime)), 2, color);
+        if (armed) {
+            this.image.fillRect(p.x - 4, p.y - 8, Math.round(8 * Math.max(0, mcom.fuse / mcom.fuseTime)), 2, color);
+            // The seconds left before it blows, above the fuse bar.
+            const seconds = String(Math.max(0, Math.ceil(mcom.fuse)));
+            this.image.print(seconds, p.x - Math.floor((seconds.length * 6) / 2) + 1, p.y - 18, color, 1);
+        }
     }
 
     render() {

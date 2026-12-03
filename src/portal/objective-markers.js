@@ -16,6 +16,7 @@ const COLORS = Object.freeze({
     defend: [88, 168, 255, 255], // hold what is yours
     alert: [255, 84, 72, 255], // an armed MCOM you must defuse
     text: [255, 255, 255, 255],
+    distance: [170, 178, 186, 255], // dim, so a distance is never mistaken for a timer
     shadow: [0, 0, 0, 255],
     panel: [0, 0, 0, 170],
 });
@@ -48,7 +49,7 @@ export class ObjectiveMarkers {
             const armed = mcom.state === 'armed';
             const verb = team === 1 ? (armed ? 'DEFEND' : 'ARM') : (armed ? 'DEFUSE' : 'DEFEND');
             found.push({ kind: 'mcom', id: mcom.id, letter: letter(index), position: mcom.position, verb,
-                tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? mcom.fuse : undefined });
+                tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? Math.max(0, Math.ceil(mcom.fuse)) : undefined });
         });
         world.all('CapturePoint').sort((a, b) => a.id - b.id).forEach((point, index) => {
             if (!point.enabled || !point.position) return;
@@ -67,14 +68,17 @@ export class ObjectiveMarkers {
         const toLayer = p => ({ x: (p.x * MARKER_WIDTH) / view.width, y: (p.y * MARKER_HEIGHT) / view.height });
         for (const objective of this.objectives()) {
             const metres = Math.round(Math.hypot(objective.position.x - from.x, objective.position.z - (from.z ?? 0)));
-            const caption = `${objective.verb}${objective.fuse === undefined ? '' : ` ${clock(objective.fuse)}`} ${metres}m`;
+            // What to do, then (armed MCOM) the fuse in the alert colour, then the distance, dim.
+            const caption = [{ text: objective.verb, color: COLORS.text }];
+            if (objective.fuse !== undefined) caption.push({ text: ` FUSE ${clock(objective.fuse)}`, color: COLORS.alert });
+            caption.push({ text: ` ${metres} m`, color: COLORS.distance });
             const target = toLayer(view.project(objective.position));
             const inView = target.x >= EDGE && target.x <= MARKER_WIDTH - EDGE && target.y >= EDGE + LIFT && target.y <= MARKER_HEIGHT - EDGE;
             const color = COLORS[objective.tone];
             if (inView) {
                 const box = { x: Math.round(target.x), y: Math.round(target.y - LIFT) };
                 surface.fillRect(box.x, box.y + BOX / 2, 1, LIFT - BOX / 2 - 3, color); // a line down to the objective
-                this.#drawBox(box, objective.letter, color, caption, null);
+                this.#drawBox(box, objective.letter, color, caption, null); // the view itself shows the seconds over an armed MCOM in view
             } else {
                 const dx = target.x - MARKER_WIDTH / 2, dy = target.y - MARKER_HEIGHT / 2;
                 const t = Math.min((MARKER_WIDTH / 2 - EDGE) / Math.max(Math.abs(dx), 1e-6), (MARKER_HEIGHT / 2 - EDGE) / Math.max(Math.abs(dy), 1e-6));
@@ -82,8 +86,21 @@ export class ObjectiveMarkers {
                 const horizontal = Math.abs(dx) * MARKER_HEIGHT >= Math.abs(dy) * MARKER_WIDTH;
                 const arrow = horizontal ? (dx < 0 ? '<' : '>') : (dy < 0 ? '^' : 'v');
                 this.#drawBox(box, objective.letter, color, caption, arrow);
+                this.#drawFuse(box, objective.fuse);
             }
         }
+    }
+
+    /** The time left on an armed MCOM that is out of view, large, under its pinned box, flashing in the last ten seconds so it is hard to miss. */
+    #drawFuse(at, fuse) {
+        if (fuse === undefined) return;
+        const text = clock(fuse);
+        const flashing = fuse <= 10 && Math.floor(this.simulation.time * 4) % 2 === 0;
+        const color = flashing ? COLORS.text : COLORS.alert;
+        const x = Math.round(at.x - (text.length * font8.charWidth * 2) / 2);
+        const y = Math.min(at.y + BOX / 2 + 4, MARKER_HEIGHT - 20);
+        this.surface.print(text, x + 1, y + 1, COLORS.shadow, 2);
+        this.surface.print(text, x, y, color, 2);
     }
 
     /** A lettered box centred on `at`, its caption beside it on the side with room, and an arrow on the outer side when pinned. */
@@ -96,11 +113,14 @@ export class ObjectiveMarkers {
         surface.fillRect(at.x - half - 1, at.y - half - 1, 1, BOX + 2, color);
         surface.fillRect(at.x + half + 1, at.y - half - 1, 1, BOX + 2, color);
         surface.print(text, at.x - 3, at.y - 4, COLORS.text, 1);
-        const width = caption.length * font8.charWidth;
+        const width = caption.reduce((sum, part) => sum + part.text.length * font8.charWidth, 0);
         const onRight = at.x < MARKER_WIDTH / 2;
-        const captionX = onRight ? at.x + half + 6 : at.x - half - 6 - width;
-        surface.print(caption, captionX + 1, at.y - 3, COLORS.shadow, 1);
-        surface.print(caption, captionX, at.y - 4, COLORS.text, 1);
+        let x = onRight ? at.x + half + 6 : at.x - half - 6 - width;
+        for (const part of caption) {
+            surface.print(part.text, x + 1, at.y - 3, COLORS.shadow, 1);
+            surface.print(part.text, x, at.y - 4, part.color, 1);
+            x += part.text.length * font8.charWidth;
+        }
         if (arrow) {
             const ax = arrow === '<' ? at.x - half - 9 : arrow === '>' ? at.x + half + 4 : at.x - 3;
             const ay = arrow === '^' ? at.y - half - 11 : arrow === 'v' ? at.y + half + 4 : at.y - 4;

@@ -89,3 +89,17 @@ test('nothing is drawn when no objective is enabled, and the fuse reads as minut
     assert.equal(clock(-3), '0:00');
     sim.dispose();
 });
+
+test('an armed MCOM out of view shows its fuse time large in red under its pinned marker, so it is clear when it will blow', async () => {
+    const { sim, view, markers } = await setup(1);
+    sim.world.all('MCOM')[0].enabled = false; // only the MCOM 400 m away is left, out of view
+    sim.world.all('CapturePoint')[0].enabled = false;
+    const red = surface => { let n = 0; for (let i = 0; i < surface.data.length; i += 4) if (surface.data[i] === 255 && surface.data[i + 1] === 84 && surface.data[i + 2] === 72 && surface.data[i + 3]) n++; return n; };
+    sim.time = 1; // not in the flashing half-second
+    markers.render(view);
+    assert.equal(red(markers.surface), 0, 'nothing red while the MCOM is unarmed');
+    Object.assign(sim.world.all('MCOM')[1], { state: 'armed', fuse: 24 });
+    markers.render(view);
+    assert.ok(red(markers.surface) > 60, 'the clock is drawn large and red');
+    sim.dispose();
+});
