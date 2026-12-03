@@ -20,6 +20,8 @@ The renderer unit test uses a fake Phaser Graphics object to verify palette look
 
 `tests/sdk-overlap.test.js` checks the SDK overlap tool on synthetic text: long-line and word-run matches, ignored files, one report per match, SDK folder reading and git history reading. The tool's result on the real history depends on your SDK and is not part of the suite; see DEVELOPERS.md.
 
+`tests/example.test.js` prepares the included Hold the Point example, runs it with simulated players until a team wins, and checks for no script errors and no unsupported calls. The example's script also type-checks with no errors against the Portal SDK's own declarations (checked with the portal-rules type-check on one machine, not part of the suite). It has not been run in the real game.
+
 ## Arcade comparison
 
 Expected behavior is derived from the upstream sources recorded in THIRD_PARTY_NOTICES.md. The tests currently exercise this implementation only; they do not execute PXT or compare live runtimes.

@@ -1,0 +1,163 @@
+{
+  "Portal_Dynamic": [
+    {
+      "type": "PolygonVolume",
+      "id": "volume/combat",
+      "name": "combat volume",
+      "points": [
+        {
+          "x": -80,
+          "y": 0,
+          "z": -50
+        },
+        {
+          "x": 80,
+          "y": 0,
+          "z": -50
+        },
+        {
+          "x": 80,
+          "y": 0,
+          "z": 50
+        },
+        {
+          "x": -80,
+          "y": 0,
+          "z": 50
+        }
+      ],
+      "height": 60
+    },
+    {
+      "type": "PolygonVolume",
+      "id": "volume/point",
+      "name": "capture area",
+      "points": [
+        {
+          "x": -8,
+          "y": 0,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "z": 8
+        },
+        {
+          "x": -8,
+          "y": 0,
+          "z": 8
+        }
+      ],
+      "height": 40
+    },
+    {
+      "type": "CombatArea",
+      "id": "combat",
+      "ObjId": 10,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "CombatVolume": "volume/combat",
+      "linked": [
+        "CombatVolume"
+      ]
+    },
+    {
+      "type": "SpawnPoint",
+      "id": "hq1/a",
+      "name": "spawn",
+      "position": {
+        "x": -64,
+        "y": 0,
+        "z": -6
+      }
+    },
+    {
+      "type": "SpawnPoint",
+      "id": "hq1/b",
+      "name": "spawn",
+      "position": {
+        "x": -64,
+        "y": 0,
+        "z": 6
+      }
+    },
+    {
+      "type": "SpawnPoint",
+      "id": "hq2/a",
+      "name": "spawn",
+      "position": {
+        "x": 64,
+        "y": 0,
+        "z": -6
+      }
+    },
+    {
+      "type": "SpawnPoint",
+      "id": "hq2/b",
+      "name": "spawn",
+      "position": {
+        "x": 64,
+        "y": 0,
+        "z": 6
+      }
+    },
+    {
+      "type": "HQ_PlayerSpawner",
+      "id": "hq1",
+      "ObjId": 1,
+      "position": {
+        "x": -64,
+        "y": 0,
+        "z": 0
+      },
+      "InfantrySpawns": [
+        "hq1/a",
+        "hq1/b"
+      ],
+      "linked": [
+        "InfantrySpawns"
+      ]
+    },
+    {
+      "type": "HQ_PlayerSpawner",
+      "id": "hq2",
+      "ObjId": 2,
+      "position": {
+        "x": 64,
+        "y": 0,
+        "z": 0
+      },
+      "InfantrySpawns": [
+        "hq2/a",
+        "hq2/b"
+      ],
+      "linked": [
+        "InfantrySpawns"
+      ]
+    },
+    {
+      "type": "CapturePoint",
+      "id": "point",
+      "ObjId": 200,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "CaptureArea": "volume/point",
+      "linked": [
+        "CaptureArea"
+      ]
+    }
+  ],
+  "Static": []
+}
