@@ -64,10 +64,10 @@ A prepared script is ordinary JavaScript that runs in the page and in Node. **It
 ## Check what the simulator supports
 
 ```sh
-node tools/probe-portal.mjs <script.ts> <strings.json> <map.spatial.json> [seconds] [soldiersPerTeam]
+node tools/probe-portal.mjs <script.ts> <strings.json> <map.spatial.json> [seconds] [soldiersPerTeam] [--humans=<team 1>,<team 2>]
 ```
 
-The probe runs the script headlessly and lists every `mod` function it calls that the simulator does not implement, plus any script errors. That tells you what a script needs before you try it on the page. Many calls for sound, music, scoreboards, world icons, effects, vehicles and equipment are accepted and ignored; the list is in `src/portal/api.js`.
+The probe runs the script headlessly and lists every `mod` function it calls that the simulator does not implement, plus any script errors. Add `--humans=4,4` to play it like the page, with that many people a team, and see how many AI soldiers the script spawned and replaced (a script that fills the match with its own bots does so only when the teams are not already full of people). That tells you what a script needs before you try it on the page. Many calls for sound, music, scoreboards, world icons, effects, vehicles and equipment are accepted and ignored; the list is in `src/portal/api.js`.
 
 To see a match without a browser:
 

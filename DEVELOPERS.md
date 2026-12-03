@@ -54,10 +54,10 @@ mod.OnPlayerEarnedKill((killer, victim, weaponKind) => {});
 `src/portal/` also contains a headless runtime for **converted Portal rules scripts** (a rules workspace converted to TypeScript, with its strings file) running against the experience's spatial map. It is independent of Phaser and the Arcade drawing layer, and is tested without a browser.
 
 ```sh
-node tools/probe-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.json> [seconds] [soldiersPerTeam]
+node tools/probe-portal.mjs <trusted-script.ts> <strings.json> <map.spatial.json> [seconds] [soldiersPerTeam] [--humans=<team 1>,<team 2>]
 ```
 
-The probe runs the script for the given simulated time and lists any `mod` function it calls that the simulator does not implement, plus script errors. **This executes trusted JavaScript, not sandboxed uploads.**
+The probe runs the script for the given simulated time and lists any `mod` function it calls that the simulator does not implement, plus script errors. With `--humans=4,4` it plays like the simulator page (you plus simulated people up to that many a team) and also reports how many AI soldiers the script created and how many left, which is how to exercise a script that tops its teams up with its own AI: a full lobby (`--humans=32,32`) leaves it nothing to do, a nearly empty one makes it spawn and replace bots all match. **This executes trusted JavaScript, not sandboxed uploads.**
 
 ```js
 import { PortalSimulation } from './src/portal/simulation.js';
