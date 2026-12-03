@@ -7,7 +7,7 @@ const NOT_PROPS = new Set(['AI_Spawner', 'HQ_PlayerSpawner', 'PlayerSpawner', 'S
     'PolygonVolume', 'DeployCam', 'CapturePoint', 'Sector', 'AreaTrigger', 'MCOM', 'VehicleSpawner']);
 
 /** Whether an object type can be a prop (not a marker, a rules object or an effect). */
-export const isPropType = type => !NOT_PROPS.has(type) && !/^FX_/.test(type);
+export const isPropType = type => !NOT_PROPS.has(type) && !/^(FX|SFX|VFX)_/.test(type);
 
 /** Props lower than this (metres) are flat enough to walk over. (Assumption: a floor, road or rug; a kerb or step is solid.) */
 export const WALKABLE_HEIGHT = 0.3;

@@ -34,7 +34,7 @@ test('footprints are turned by the object, and flat things, floors and roads can
     assert.deepEqual(turned.corners.map(c => [Math.round(c.x * 100) / 100, Math.round(c.z * 100) / 100]), [[10.5, 3], [10.5, 7], [9.5, 7], [9.5, 3]]);
     const props = propFootprints([wall('Wall', 0, 0), wall('Rug', 0, 0), wall('Floor_Tile', 0, 0), wall('Curb', 0, 0), wall('Crate', 0, 0), wall('Unsized', 0, 0), wall('HQ_PlayerSpawner', 0, 0)], { ...sizes, HQ_PlayerSpawner: { x: 1, y: 1, z: 1 } });
     assert.deepEqual(props.map(p => [p.type, p.blocks]), [['Wall', true], ['Rug', false], ['Floor_Tile', false], ['Curb', true], ['Crate', true]]);
-    assert.equal(isPropType('AI_Spawner') || isPropType('FX_Smoke'), false);
+    assert.equal(isPropType('AI_Spawner') || isPropType('FX_Smoke') || isPropType('SFX_Beep_OneShot2D') || isPropType('VFX_Sparks'), false);
     assert.equal(isPropType('BarrierStoneBlock_01_C'), true);
 });
 

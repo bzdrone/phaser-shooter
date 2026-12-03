@@ -55,6 +55,13 @@ test('a type with no model size is not drawn, and the first one is reported once
     assert.equal(sim.host.warnings.filter(w => w.includes('Mystery')).length, 1);
 });
 
+test('a sound or effect object spawned by a script is accepted without a report', () => {
+    const sim = newSim();
+    for (const type of ['SFX_Beep_OneShot2D', 'VFX_Sparks', 'FX_Smoke']) mod(sim).SpawnObject(type, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
+    assert.equal(sim.props.length, 0);
+    assert.deepEqual(sim.host.warnings, []);
+});
+
 test('spawned interact points, spawners and icons are found, move, and go away', () => {
     const sim = newSim();
     const m = mod(sim);
