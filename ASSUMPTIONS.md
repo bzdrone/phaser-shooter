@@ -15,6 +15,16 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 - When the real game differs, fix the code beside the row, change the status to **observed** with a short note on how it was seen, and add a test.
 - Keep rows short. Rationale and design discussion belong in PLAN.md.
 
+## Questioning assumptions
+
+Any row can be wrong, including an **inferred** one and one a test already locks in: a test records the current guess, not the truth. Treat new evidence as a reason to re-read the rows it touches, not only to add new ones.
+
+- **Evidence worth acting on**, strongest first: something observed in the real game; a script that behaves oddly in the simulator (stalls, never ends, a count that is zero or never changes, one team always winning); a new or updated template, driver game or SDK version; a creator's report; a test that has to be bent to pass.
+- **When it arrives**, find the rows it touches (search by function name or file), say what the evidence is and where it came from, and decide: it *confirms* the row (keep it; move to **observed** only if the real game showed it), it *contradicts* it (fix the code, the test and the row together, and say what changed), or it leaves the question *open* (add a note or a new row). A surprising result that no row explains means a row is missing.
+- **Say what an inferred row rests on**: the template or SDK version, or the script and call it was read from, so it can be rechecked when that changes.
+- **Do not let a guess harden** because it is old, convenient or passes its tests. When a test only encodes a guess, say so in the row.
+- Keep the outcome in the row and the history in the commit message; do not add progress logs here.
+
 ## Rules runtime
 
 | Behaviour | Current guess | Where | Status |

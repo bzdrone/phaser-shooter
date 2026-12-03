@@ -55,4 +55,5 @@ The **shooter** is a port of Arcade Shooter's deathmatch onto the same Arcade-de
 
 - Every guess lives in ASSUMPTIONS.md, with a status: guess, inferred, limitation or observed.
 - A behaviour moves to **observed** only with a note on how it was seen and a test.
+- New evidence (a real-game observation, an odd run, a new template or SDK version) is used to question existing rows, not only to add new ones: see "Questioning assumptions" in ASSUMPTIONS.md.
 - If something in this file stops being true, change it here first.
