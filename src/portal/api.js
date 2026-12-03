@@ -32,6 +32,7 @@ export function createWorldApi(world, sim) {
         // teams and players
         GetTeam: value => (typeof value === 'number' ? world.team(value) : value?.team),
         AllPlayers: () => world.players.slice(),
+        GetAllPlayers: () => world.players.slice(), // the SDK's current name for AllPlayers
         IsPlayerValid: player => Boolean(player) && world.players.includes(player),
         IsFaction: (team, faction) => team.faction === faction,
         // A value that is not a team is ignored, as the game would not move a player to a team that does not exist.
@@ -78,6 +79,8 @@ export function createWorldApi(world, sim) {
         },
         SetRedeployTime: (player, seconds) => { player.redeployTime = Math.max(0, Math.min(60, Number(seconds) || 0)); },
         DealDamage: (player, amount, giver) => sim.damage(player, amount, giver),
+        // Restores health, up to the soldier's maximum. (Vehicles are not simulated.)
+        Heal: (target, amount) => { if (target?.type === 'Player' && target.alive) target.health = Math.min(target.maxHealth, target.health + Number(amount)); },
         EventDeathTypeCompare: (a, b) => a === b,
 
         // positions

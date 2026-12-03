@@ -31,6 +31,7 @@ The Portal simulation is built from inferred and guessed behaviour, then correct
 | Looking up a UI widget that does not exist (yet) | returns a detached widget, so later updates do nothing; recorded in `host.warnings` | `ui.js`, `simulation.js` | guess |
 | Array helpers and `CountOf` on a variable that was never set (reads as 0) | treated as an empty array | `modlib.js`, `core-api.js` | guess |
 | Many `mod` calls (sound, music, scoreboard, vehicles, equipment, world icons, effects, VFX, AI aim toggles, damage factors, `AIForceFire`) | accepted and ignored | `api.js` `ACCEPTED_AND_IGNORED` | limitation |
+| `mod.Heal` | adds health up to the soldier's maximum; a dead soldier is not healed; vehicles are not simulated | `api.js` | guess |
 
 ## Objectives and deployment
 
