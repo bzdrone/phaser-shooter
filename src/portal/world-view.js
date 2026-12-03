@@ -40,6 +40,17 @@ const FLAG = `
 1.........
 `;
 
+/** The palette entry (1 to 14) nearest to a colour whose components run from 0 to 1, such as a world icon's. */
+function nearestPaletteIndex(rgb) {
+    let best = LABEL, bestDistance = Infinity;
+    for (let i = 1; i < 15; i++) {
+        const c = PALETTE[i];
+        const d = (((c >> 16) & 255) / 255 - rgb.x) ** 2 + (((c >> 8) & 255) / 255 - rgb.y) ** 2 + ((c & 255) / 255 - rgb.z) ** 2;
+        if (d < bestDistance) { best = i; bestDistance = d; }
+    }
+    return best;
+}
+
 function line(image, x0, y0, x1, y1, color, dash = 0) {
     x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
     const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -167,6 +178,28 @@ export class WorldView {
         }
     }
 
+    /**
+     * What the script has placed for the player to find: an enabled interact point as a small yellow ring, and a world icon that
+     * is switched on as a cross in the colour the script gave it, with its text beside it when that is on.
+     */
+    drawMarkers() {
+        const image = this.image, world = this.simulation.world;
+        for (const point of world.all('InteractPoint')) {
+            if (point.enabled === false || !point.position) continue;
+            const p = this.project(point.position);
+            image.fillRect(p.x - 2, p.y - 2, 5, 5, 5);
+            image.fillRect(p.x - 1, p.y - 1, 3, 3, BLACK);
+        }
+        for (const icon of world.all('WorldIcon')) {
+            if (!icon.imageVisible || !icon.position) continue;
+            const p = this.project(icon.position);
+            const color = icon.color ? nearestPaletteIndex(icon.color) : LABEL;
+            image.fillRect(p.x - 1, p.y - 3, 3, 7, color);
+            image.fillRect(p.x - 3, p.y - 1, 7, 3, color);
+            if (icon.textVisible && icon.text) image.print(String(icon.text).slice(0, 22), p.x + 5, p.y - 3, color, 1);
+        }
+    }
+
     drawFlag(point, letter) {
         const image = this.image;
         const p = this.project(point.position);
@@ -227,6 +260,7 @@ export class WorldView {
         points.forEach((point, index) => this.drawFlag(point, String.fromCharCode(65 + index)));
         for (const mcom of world.all('MCOM')) this.drawMcom(mcom);
         this.drawProps(true);
+        this.drawMarkers();
 
         for (const tracer of combat?.tracers ?? []) {
             const a = this.project(tracer.from), b = this.project(tracer.to);

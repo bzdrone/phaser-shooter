@@ -74,7 +74,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!/^[a-z0-9-]+$/.test(named)) throw new Error('The experience name must be lowercase letters, digits and hyphens');
     const module = await import(new URL(`../local/portal-preview/${named}.js`, import.meta.url));
     if (!module.map) throw new Error('The prepared module has no map; prepare it with tools/prepare-portal.mjs');
-    const simulation = new PortalSimulation({ strings: module.strings, spatial: module.map });
+    const simulation = new PortalSimulation({ strings: module.strings, spatial: module.map, propSizes: module.propSizes });
     simulation.host.captureRejections();
     simulation.load(module.createEvents);
     simulation.human = simulation.addSoldier({ team: 1, ai: false, name: 'You' });

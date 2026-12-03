@@ -97,6 +97,8 @@ async function main() {
     // Prop sizes come from the creator's own SDK models, when an SDK is found; without one the props are simply not drawn.
     let propSizes = null;
     const types = new Set([spatial, ...maps.map(entry => entry.map)].flatMap(map => (map?.Portal_Dynamic ?? []).map(entry => entry.type)).filter(isPropType));
+    // Props the script spawns at runtime (`mod.RuntimeSpawn_Common.<Name>`) need sizes too, though the map does not place them.
+    for (const match of (await readFile(script, 'utf8')).matchAll(/\bRuntimeSpawn_\w+\.(\w+)/g)) if (isPropType(match[1])) types.add(match[1]);
     const sdkForProps = findSdk({ explicit: value('--sdk') });
     if (sdkForProps) {
         propSizes = readPropSizes({ sdk: sdkForProps.root, types });

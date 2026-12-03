@@ -12,6 +12,7 @@ const PORTAL_TYPE = {
     AreaTrigger: 'AreaTrigger',
     MCOM: 'MCOM',
     SpawnPoint: 'SpawnPoint',
+    WorldIcon: 'WorldIcon',
 };
 
 export const vec = (x = 0, y = 0, z = 0) => ({ x, y, z });
@@ -35,6 +36,7 @@ export class World {
         this.byType = new Map(); // portal type -> objects
         this.volumes = new Map(); // spatial id -> polygon volume
         this.nextPlayerId = 0;
+        this.nextRuntimeId = 100000; // ObjIds of objects spawned by the script, clear of the ids a map uses
     }
 
     /** The team with this id. Experiences can use more teams than two, so a team is created the first time it is asked for. */
@@ -68,6 +70,30 @@ export class World {
         }
         return this;
     }
+
+    /**
+     * Adds an object the script spawned at runtime (`mod.SpawnObject`) of a type the `mod.Get*` lookups know: an interact point, an
+     * AI spawner, a world icon. It gets a fresh ObjId and is found like a placed object until `removeObject`.
+     */
+    addRuntimeObject(entry) {
+        const id = this.nextRuntimeId++;
+        const object = { ...entry, spatialType: entry.type, type: PORTAL_TYPE[entry.type] ?? entry.type, id, ObjId: id, runtime: true,
+            rotation: entry.rotation ?? vec() };
+        this.spatial.push(object);
+        if (!this.byType.has(object.type)) this.byType.set(object.type, []);
+        this.byType.get(object.type).push(object);
+        return object;
+    }
+
+    /** Removes an object added with `addRuntimeObject`. */
+    removeObject(object) {
+        this.spatial = this.spatial.filter(o => o !== object);
+        const list = this.byType.get(object.type);
+        if (list) this.byType.set(object.type, list.filter(o => o !== object));
+    }
+
+    /** Whether the script can spawn this editor type and have the `mod.Get*` lookups find it. */
+    isRuntimeType(type) { return type in PORTAL_TYPE && type !== 'HQ_PlayerSpawner' && type !== 'CapturePoint'; }
 
     /** The spatial object of a Portal type with the given ObjId (undefined when absent). */
     find(type, objId) { return this.byType.get(type)?.find(object => object.id === objId); }

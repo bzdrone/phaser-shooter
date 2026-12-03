@@ -25,11 +25,11 @@ function nodeMatrix(node) {
 }
 
 /**
- * The size in metres of a binary glTF (`.glb`): the box around every mesh position, after the nodes' transforms.
+ * The box in metres around every mesh position of a binary glTF (`.glb`), after the nodes' transforms.
  * @param {Buffer} buffer
- * @returns {{x: number, y: number, z: number} | null} null when the file is not a readable GLB with positions
+ * @returns {{min: number[], max: number[]} | null} null when the file is not a readable GLB with positions
  */
-export function glbSize(buffer) {
+export function glbBox(buffer) {
     if (buffer.length < 20 || buffer.readUInt32LE(0) !== 0x46546c67) return null; // "glTF"
     const jsonLength = buffer.readUInt32LE(12);
     if (buffer.readUInt32LE(16) !== 0x4e4f534a) return null; // "JSON" chunk
@@ -57,7 +57,17 @@ export function glbSize(buffer) {
     const scene = gltf.scenes?.[gltf.scene ?? 0];
     for (const root of scene?.nodes ?? []) visit(root, identity());
     if (!Number.isFinite(min[0])) return null;
-    return { x: max[0] - min[0], y: max[1] - min[1], z: max[2] - min[2] };
+    return { min, max };
+}
+
+/**
+ * The size in metres of a binary glTF (`.glb`): the box around every mesh position, after the nodes' transforms.
+ * @param {Buffer} buffer
+ * @returns {{x: number, y: number, z: number} | null} null when the file is not a readable GLB with positions
+ */
+export function glbSize(buffer) {
+    const box = glbBox(buffer);
+    return box && { x: box.max[0] - box.min[0], y: box.max[1] - box.min[1], z: box.max[2] - box.min[2] };
 }
 
 /** Where the SDK keeps its models. */
@@ -65,16 +75,24 @@ export const modelsFolder = sdk => path.join(sdk, 'FbExportData', 'PortalSDKMode
 
 /**
  * Sizes (metres, rounded to 2 places) for the object types that have a model in the SDK; types with no model are left out.
+ * A model whose origin is not at the middle of its box (a floor tile with its origin at one corner, say) also gets `cx` and `cz`:
+ * how far the middle of the box lies from the origin along x and z, so the footprint can be drawn where the model really is.
  * @param {{sdk: string, types: Iterable<string>, read?: (file: string) => Buffer | null}} options
- * @returns {Record<string, {x: number, y: number, z: number}>}
+ * @returns {Record<string, {x: number, y: number, z: number, cx?: number, cz?: number}>}
  */
 export function readPropSizes({ sdk, types, read = file => (existsSync(file) ? readFileSync(file) : null) }) {
+    const round = value => Math.round(value * 100) / 100;
     const sizes = {};
     for (const type of types) {
         if (!/^[A-Za-z0-9_]+$/.test(type)) continue;
         const buffer = read(path.join(modelsFolder(sdk), `${type}.glb`));
-        const size = buffer && glbSize(buffer);
-        if (size) sizes[type] = { x: Math.round(size.x * 100) / 100, y: Math.round(size.y * 100) / 100, z: Math.round(size.z * 100) / 100 };
+        const box = buffer && glbBox(buffer);
+        if (!box) continue;
+        const entry = { x: round(box.max[0] - box.min[0]), y: round(box.max[1] - box.min[1]), z: round(box.max[2] - box.min[2]) };
+        const cx = round((box.min[0] + box.max[0]) / 2), cz = round((box.min[2] + box.max[2]) / 2);
+        if (cx !== 0) entry.cx = cx;
+        if (cz !== 0) entry.cz = cz;
+        sizes[type] = entry;
     }
     return sizes;
 }

@@ -20,12 +20,12 @@ const WALKABLE_NAME = /floor|road|street|pavement|sidewalk|carpet|rug|path|tile|
 /**
  * The footprint of each placed prop whose type has a size.
  * `sizes` maps a type to its model's size in metres (`{ x, y, z }`, from the creator's own SDK, see tools/model-sizes.mjs).
- * The footprint is the box's x by z, turned by the object's own right and front directions and centred on its position.
- * (Assumption: the models are centred on their origin, and the object's `right` is the model's x axis and `front` its z axis;
- * a mirrored or off-centre model is drawn a little out of place.)
+ * The footprint is the box's x by z, turned by the object's own right and front directions. It is centred on the object's position
+ * unless the size says the model's origin is off-centre (`cx`, `cz`: how far the middle of the box is from the origin).
+ * (Assumption: the object's `right` is the model's x axis and `front` its z axis; a mirrored model is drawn a little out of place.)
  * Each prop says whether it `blocks` movement (everything except flat things and floor or road names) and has `height`.
  * @param {object[]} objects spatial objects (position, right, front, type)
- * @param {Record<string, {x: number, y: number, z: number}>} sizes
+ * @param {Record<string, {x: number, y: number, z: number, cx?: number, cz?: number}>} sizes
  */
 export function propFootprints(objects, sizes) {
     const props = [];
@@ -33,15 +33,25 @@ export function propFootprints(objects, sizes) {
         const type = object.spatialType ?? object.type;
         const size = isPropType(type) ? sizes?.[type] : undefined;
         if (!size || !object.position) continue;
-        const unit = vector => { const length = Math.hypot(vector.x, vector.z) || 1; return { x: vector.x / length, z: vector.z / length }; };
-        const u = unit(object.right ?? { x: 1, z: 0 }), v = unit(object.front ?? { x: 0, z: 1 });
-        const hx = size.x / 2, hz = size.z / 2;
-        const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, b]) => ({
-            x: object.position.x + u.x * a + v.x * b, z: object.position.z + u.z * a + v.z * b }));
-        props.push({ type, name: object.name, center: { x: object.position.x, z: object.position.z }, u, v, hx, hz, corners, height: size.y,
-            blocks: size.y >= WALKABLE_HEIGHT && !WALKABLE_NAME.test(type) });
+        props.push(propFootprint(object, size, type));
     }
     return props;
+}
+
+/**
+ * The footprint of one object: `size` is its model's size, `scale` a uniform scale (an object spawned at runtime has one;
+ * a placed object's own right and front are used unscaled).
+ */
+export function propFootprint(object, size, type = object.spatialType ?? object.type, scale = 1) {
+    const unit = vector => { const length = Math.hypot(vector.x, vector.z) || 1; return { x: vector.x / length, z: vector.z / length }; };
+    const u = unit(object.right ?? { x: 1, z: 0 }), v = unit(object.front ?? { x: 0, z: 1 });
+    const hx = size.x * scale / 2, hz = size.z * scale / 2;
+    const offsetX = (size.cx ?? 0) * scale, offsetZ = (size.cz ?? 0) * scale;
+    const center = { x: object.position.x + u.x * offsetX + v.x * offsetZ, z: object.position.z + u.z * offsetX + v.z * offsetZ };
+    const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([a, b]) => ({
+        x: center.x + u.x * a + v.x * b, z: center.z + u.z * a + v.z * b }));
+    const height = size.y * scale;
+    return { type, name: object.name, center, u, v, hx, hz, corners, height, blocks: height >= WALKABLE_HEIGHT && !WALKABLE_NAME.test(type) };
 }
 
 const CELL = 8; // metres: props are found through a grid of cells
@@ -51,16 +61,44 @@ export class PropIndex {
     constructor(props) {
         this.props = props;
         this.cells = new Map();
-        for (const prop of props) {
-            if (!prop.blocks) continue;
-            const reach = Math.hypot(prop.hx, prop.hz) + SOLDIER_RADIUS;
-            for (let cx = Math.floor((prop.center.x - reach) / CELL); cx <= Math.floor((prop.center.x + reach) / CELL); cx++) {
-                for (let cz = Math.floor((prop.center.z - reach) / CELL); cz <= Math.floor((prop.center.z + reach) / CELL); cz++) {
-                    const key = `${cx},${cz}`;
-                    if (!this.cells.has(key)) this.cells.set(key, []);
-                    this.cells.get(key).push(prop);
-                }
-            }
+        for (const prop of props) this.#index(prop);
+    }
+
+    /** The keys of the grid cells a solid prop reaches into. */
+    #keys(prop) {
+        const keys = [];
+        const reach = Math.hypot(prop.hx, prop.hz) + SOLDIER_RADIUS;
+        for (let cx = Math.floor((prop.center.x - reach) / CELL); cx <= Math.floor((prop.center.x + reach) / CELL); cx++) {
+            for (let cz = Math.floor((prop.center.z - reach) / CELL); cz <= Math.floor((prop.center.z + reach) / CELL); cz++) keys.push(`${cx},${cz}`);
+        }
+        return keys;
+    }
+
+    #index(prop) {
+        if (!prop.blocks) return;
+        for (const key of this.#keys(prop)) {
+            if (!this.cells.has(key)) this.cells.set(key, []);
+            this.cells.get(key).push(prop);
+        }
+    }
+
+    /** Adds a prop, such as one spawned at runtime. It goes into the same list the simulator draws. */
+    add(prop) {
+        this.props.push(prop);
+        this.#index(prop);
+    }
+
+    /** Removes a prop added earlier. */
+    remove(prop) {
+        const at = this.props.indexOf(prop);
+        if (at >= 0) this.props.splice(at, 1);
+        if (!prop.blocks) return;
+        for (const key of this.#keys(prop)) {
+            const cell = this.cells.get(key);
+            if (!cell) continue;
+            const index = cell.indexOf(prop);
+            if (index >= 0) cell.splice(index, 1);
+            if (!cell.length) this.cells.delete(key);
         }
     }
 

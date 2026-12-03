@@ -20,7 +20,10 @@ test('a model size is read from the box around its positions, after the node tra
     assert.deepEqual(glbSize(glb([-1, 0, -2], [1, 3, 2], { scale: [2, 1, 0.5] })), { x: 4, y: 3, z: 2 });
     assert.equal(glbSize(Buffer.from('not a model at all, just text')), null);
     const sizes = readPropSizes({ sdk: 'sdk', types: ['Wall', 'Missing', '../escape'], read: file => (file.includes('Wall.glb') ? glb([0, 0, 0], [1.234, 2, 3]) : null) });
-    assert.deepEqual(sizes, { Wall: { x: 1.23, y: 2, z: 3 } });
+    // A model whose origin is at a corner also says how far its middle is from the origin, so it is drawn where it really is.
+    assert.deepEqual(sizes, { Wall: { x: 1.23, y: 2, z: 3, cx: 0.62, cz: 1.5 } });
+    const centred = readPropSizes({ sdk: 'sdk', types: ['Wall'], read: () => glb([-1, 0, -2], [1, 3, 2]) });
+    assert.deepEqual(centred, { Wall: { x: 2, y: 3, z: 4 } }, 'a centred model has no offset');
 });
 
 const wall = (name, x, z, extra = {}) => ({ type: name, spatialType: name, name, position: { x, y: 0, z }, right: { x: 1, y: 0, z: 0 }, front: { x: 0, y: 0, z: 1 }, ...extra });

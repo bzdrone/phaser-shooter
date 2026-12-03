@@ -2,7 +2,7 @@ import { createWorldApi } from './api.js';
 import { CaptureSystem } from './capture.js';
 import { CombatSystem } from './combat.js';
 import { MCOMSystem } from './mcom.js';
-import { PropIndex, propFootprints } from './props.js';
+import { PropIndex, isPropType, propFootprint, propFootprints } from './props.js';
 import { PortalHost } from './host.js';
 import { PortalUI } from './ui.js';
 import { World, vec } from './world.js';
@@ -25,6 +25,8 @@ export class PortalSimulation {
         // Props (walls, crates, barriers): footprints from the model sizes, solid for movement and, when tall, for shots.
         this.props = propFootprints(this.world.spatial, propSizes);
         this.propIndex = new PropIndex(this.props);
+        this.propSizes = propSizes; // also sizes the props a script spawns at runtime (see spawnObject)
+        this.unsizedSpawns = new Set();
         this.scores = new Map();
         this.targetScore = 0;
         this.timePaused = false;
@@ -177,6 +179,63 @@ export class PortalSimulation {
 
     // actions used by the mod API
     requestBot(spawner, options) { this.botRequests.push({ spawner, ...options }); }
+
+    /**
+     * `mod.SpawnObject`: creates an object at runtime and returns it, as the SDK's examples use the result (they pass it to
+     * `mod.UnspawnObject` and to calls that act on it). Interact points, AI spawners and world icons join the world, so the
+     * `mod.Get*` lookups and the interact key find them. Anything else with a model size is a prop: drawn as a footprint, solid
+     * when tall enough, and a cover when tall. Only a uniform scale is used. (Assumption: the position is the model's origin and
+     * the rotation is not applied, so a turned prop is drawn unturned.)
+     */
+    spawnObject(asset, position, rotation, scale) {
+        const type = String(asset);
+        const at = { x: position?.x ?? 0, y: position?.y ?? 0, z: position?.z ?? 0 };
+        const factor = scale?.x ?? 1;
+        const entry = { type, asset: type, position: at, rotation: rotation ?? vec(), scale: { x: factor, y: factor, z: factor }, name: type };
+        const size = isPropType(type) ? this.propSizes?.[type] : undefined;
+        if (this.world.isRuntimeType(type)) return this.world.addRuntimeObject(entry);
+        const object = { ...entry, runtime: true, id: this.world.nextRuntimeId++, spatialType: type };
+        if (size) {
+            object.size = size;
+            object.prop = propFootprint(object, size, type, factor);
+            this.propIndex.add(object.prop);
+        } else if (isPropType(type) && !this.unsizedSpawns.has(type)) {
+            this.unsizedSpawns.add(type);
+            this.host?.warnings.push(`mod.SpawnObject: no model size for ${type}, so it is not drawn and has no collision`);
+        }
+        return object;
+    }
+
+    /** `mod.UnspawnObject`: removes an object spawned at runtime. */
+    unspawnObject(object) {
+        if (!object?.runtime || object.removed) return this.host?.warnings.push('mod.UnspawnObject: not an object spawned at runtime, ignored');
+        object.removed = true;
+        if (object.prop) this.propIndex.remove(object.prop);
+        if (this.world.isRuntimeType(object.spatialType)) this.world.removeObject(object);
+    }
+
+    /** `mod.SetObjectTransform`: moves a spawned or placed object (or a player); a prop's footprint follows it. */
+    setObjectTransform(object, transform) {
+        const position = transform?.position;
+        if (!object || !position) return this.host?.warnings.push('mod.SetObjectTransform: no such object or position, ignored');
+        object.position = { x: position.x, y: position.y, z: position.z };
+        if (transform.rotation) object.rotation = transform.rotation;
+        if (object.prop) {
+            this.propIndex.remove(object.prop);
+            object.prop = propFootprint(object, object.size, object.type, object.scale?.x ?? 1);
+            this.propIndex.add(object.prop);
+        }
+    }
+
+    /** `mod.UnspawnAllAIsFromAISpawner`: every bot this spawner made leaves the game, and its pending requests are dropped. */
+    unspawnAllAIs(spawner) {
+        this.botRequests = this.botRequests.filter(request => request.spawner !== spawner);
+        for (const player of this.world.players.filter(p => p.ai && p.spawner === spawner)) {
+            player.alive = false;
+            this.world.removePlayer(player);
+            this.fire('OnPlayerUndeploy', player).then(() => this.fire('OnPlayerLeaveGame', player.id));
+        }
+    }
     /**
      * `mod.UndeployPlayer`. A human goes back to the deploy screen. An AI soldier has none, so it leaves the game and the
      * script's own AI top-up spawns a replacement: Breakthrough undeploys AI that spawned out of place and counts `AllPlayers`

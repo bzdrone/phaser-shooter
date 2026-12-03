@@ -12,7 +12,7 @@ export const ACCEPTED_AND_IGNORED = [
     'SetVehicleCategoryAllowedInSurroundingArea', 'SetVehicleSpawnerAutoSpawn', 'ForcePlayerToSeat', 'ForcePlayerExitVehicle',
     'EnableVFX', 'SkipManDown', 'AddEquipment', 'CreateNewWeaponPackage', 'AddAttachmentToWeaponPackage',
     'SetObjectiveUIEnabled', 'SpotTarget', 'SetScoreboardSorting',
-    'SetWorldIconText', 'EnableWorldIconText', 'SetWorldIconColor', 'SetWorldIconImage', 'EnableWorldIconImage', 'SetWorldIconOwner', 'GetWorldIcon', 'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
+    'RemoveEquipment', 'ForceSwitchInventory', 'AIEnableShooting', 'AIEnableTargeting', 'SetSoldierEffect', 'SetScreenEffectParameter', 'MoveVFX', 'SetVFXColor', 'SetVFXSpeed', 'SetVFXScale', 'GetSFX', 'SetPlayerBreathTime', 'SetPlayerIncomingDamageFactor', 'SetAIToHumanDamageModifier', 'AIForceFire', 'DisplayNotificationMessage', 'SetHQTeam',
 ];
 
 /** `mod` functions whose first argument is the object they act on. */
@@ -113,7 +113,21 @@ export function createWorldApi(world, sim) {
         GetVehicleFromPlayer: () => undefined,
         GetVehicleState: () => false,
         GetVFX: objId => ({ type: 'VFX', id: objId, enabled: false }),
-        SpawnObject: (asset, position) => ({ type: 'Object', id: -1, asset, position }),
+        GetWorldIcon: lookup('WorldIcon'),
+        // A world icon keeps what the script sets; the gameplay view draws an icon whose image is switched on (and its text if on).
+        SetWorldIconText: (icon, text) => { if (icon) icon.text = sim.host.core.messageText(text); },
+        EnableWorldIconText: (icon, enabled) => { if (icon) icon.textVisible = Boolean(enabled); },
+        SetWorldIconColor: (icon, color) => { if (icon) icon.color = color; },
+        SetWorldIconImage: (icon, image) => { if (icon) icon.image = image; },
+        EnableWorldIconImage: (icon, enabled) => { if (icon) icon.imageVisible = Boolean(enabled); },
+        SetWorldIconOwner: (icon, owner) => { if (icon) icon.owner = owner; },
+        // Objects the script creates and moves at runtime (see PortalSimulation.spawnObject).
+        SpawnObject: (asset, position, rotation, scale) => sim.spawnObject(asset, position, rotation, scale),
+        UnspawnObject: object => sim.unspawnObject(object),
+        CreateTransform: (position, rotation) => ({ position, rotation }),
+        SetObjectTransform: (object, transform) => sim.setObjectTransform(object, transform),
+        SetWorldIconPosition: (icon, position) => sim.setObjectTransform(icon, { position }), // deprecated in the SDK, still used by its examples
+        UnspawnAllAIsFromAISpawner: spawner => sim.unspawnAllAIs(spawner),
 
         // capture points and objectives
         GetCurrentOwnerTeam: point => point.owner,
