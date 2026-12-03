@@ -125,5 +125,5 @@ The widget model is in `ui.js` and the drawing in `ui-arcade.js`; none of this w
 | Behaviour | Current guess | Where | Status |
 |---|---|---|---|
 | Scale of the gameplay view | 4 px per metre; soldier sprites reused from the deathmatch | `world-view.js` | guess (a presentation choice) |
-| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in; tickets mean nothing in a mode that does not use them (Breakthrough, Rush) | `hud.js` | limitation |
+| Native HUD | tickets and health drawn from ordinary Portal UI widgets as a stand-in; the ticket panel is hidden until the script sets a score, so a mode that counts its own (Breakthrough draws its own) shows no second set of zeros; a mode that sets scores for something else (hold time, say) still gets tickets labelled as such | `hud.js` | limitation |
 | Portal UI layout conventions | 1920×1080 reference, inward edge offsets, bitmap font, flat blur | `ui.js` | guess (see PLAN.md) |

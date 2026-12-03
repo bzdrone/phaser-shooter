@@ -119,9 +119,14 @@ test('the HUD stand-in is built from Portal UI widgets and shows tickets and hea
     const { sim, you } = setup();
     const hud = new ConquestHud(sim);
     const label = name => sim.ui.messageText(sim.ui.widgets.find(w => w.name === name).message);
+    const visible = name => sim.ui.widgets.find(w => w.name === name).visible;
     hud.update();
-    assert.equal(label('hud-blue'), 'BLUE 0');
     assert.equal(label('hud-you'), 'HP 100');
+    assert.equal(visible('hud-blue') || visible('hud-red'), false, 'no tickets until the script sets a score');
+    sim.scores.set(sim.world.team(1), 0);
+    hud.update();
+    assert.equal(visible('hud-blue') && visible('hud-red'), true);
+    assert.equal(label('hud-blue'), 'BLUE 0');
     sim.scores.set(sim.world.team(1), 1474.4);
     sim.scores.set(sim.world.team(2), 1500);
     you.health = 37.2;
