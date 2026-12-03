@@ -2,7 +2,7 @@
 
 ## Local checks
 
-Use Node.js 24+ for the full suite and Portal TypeScript preparation. Core/pizza runtime compatibility still targets Node.js 22.12+. Tests need no package installation; browser serving and production builds require the existing dependencies (`npm ci` on a fresh checkout).
+Use Node.js 24+ for the full suite and Portal TypeScript preparation. Tests need no package installation; browser serving and production builds require the existing dependencies (`npm ci` on a fresh checkout).
 
 ```sh
 npm test
@@ -31,6 +31,8 @@ Expected behavior is derived from the upstream sources recorded in THIRD_PARTY_N
 Before asserting parity, run matching fixtures in the Arcade simulator and here. Compare initial position, constant-velocity movement, acceleration, overlapping transparent images, kind-filtered callback argument order, destruction during overlap, and projectile lifespan. Include fractional coordinates, long frames, and velocity changes inside callbacks to characterize the documented differences.
 
 ## Browser validation
+
+The production build was served under a sub-path (`/phaser-shooter/`, as GitHub Pages does) and every page and asset returned 200. In headless Chrome the landing page rendered, and the simulator page loaded the Hold the Point example from the static build with its example picker, objective marker and lobby note. That was a one-off check on one machine, not an automated test, and the deployed site itself has not been checked.
 
 Run `npm run dev` and open the localhost URL. Verify:
 

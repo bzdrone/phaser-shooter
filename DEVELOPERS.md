@@ -4,7 +4,7 @@ Notes for people working on the code. For using the simulator with your own expe
 
 ## Run checks
 
-The full test suite requires Node.js 24+ for Portal TypeScript preparation, but no installed packages. Building and playing require the existing dependencies. The core/pizza runtime itself retains its Node.js 22.12+ compatibility target.
+The full test suite requires Node.js 24+ for Portal TypeScript preparation, but no installed packages. Building and playing require the existing dependencies. Node.js 24+ is also required to run the dev server and to build, since both prepare the bundled examples first (`npm run build:examples`).
 
 ```sh
 npm test
@@ -29,6 +29,10 @@ node tools/check-sdk-overlap.mjs [--sdk <folder>] [--since <ref> | --all]
 ```
 
 By default it checks the commits `main` has that its upstream branch does not. `--since <ref>` checks the commits after a ref, and `--all` the whole history (worth doing after a change to the rules). It reports long lines and runs of eight words that also appear in the SDK, and exits with 1 if there are any. It finds copied wording only, not paraphrase, and it reads no binary files. Some matches are expected and harmless (HTML boilerplate, one-line API calls, the shape of a map object in a test); read each one and rewrite anything that is SDK wording. Run it before each push.
+
+## The published site and the bundled examples
+
+`.github/workflows/pages.yml` tests, builds (`npm run build`) and publishes `dist/` to GitHub Pages on every push to `main` (Settings > Pages > Source: GitHub Actions). The site is the landing page, the deathmatch, the pizza demo and the simulator running the built-in examples. To add an example, put `<id>/<id>.ts`, `.strings.json` and `.spatial.json` under `examples/` (original work only: no SDK or game content), list it in `examples/index.json`, and `npm run build:examples` turns it into `public/examples/<id>.js` (generated and ignored). Check the build locally with `npm run build` and `npm run preview`. Only the built-in examples run on the site; your own experience runs locally.
 
 ## Chase the Pizza
 
