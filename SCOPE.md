@@ -47,9 +47,17 @@ The current candidates, from the SDK's own examples: UI buttons, object movement
 - Platforms other than Windows for converting Godot scenes (the rest runs wherever Node does)
 - Any claim of compatibility beyond what is tested
 
-## The shooter and the pizza demo
+## Bundled experiences
 
-The **shooter** is a port of Arcade Shooter's deathmatch onto the same Arcade-derived core, and **Chase the Pizza** is a small compatibility check of that core. Both are kept small. The aim of growing the shooter into a functional superset of Arcade Shooter is a long-term direction recorded in [PLAN.md](PLAN.md), not a promise.
+These are **bundled**: each is playable in the browser on the project's GitHub Pages site with nothing to install, as well as locally with `npm run dev`. Only bundled experiences run on the site. Your own experience (script, strings and map or export) is prepared and run locally, as described in [PREPARING_EXPERIENCES.md](PREPARING_EXPERIENCES.md); nothing you own is uploaded or hosted. Bundled experiences are also supported: each is kept working, a change that breaks one is a bug, and each has automated tests.
+
+| Experience | What it is | Covered by |
+|---|---|---|
+| **Deathmatch** (`shooter.html`) | Arcade Shooter's deathmatch ported onto the Arcade-derived core: you and a bot teammate against two bots, first to ten eliminations, with its Portal-style HUD | `tests/shooter.test.js`, `tests/tilemap.test.js`; an optional real-browser check (`tools/check-shooter-browser.mjs`) |
+| **Hold the Point** (simulator example) | A small original Portal experience (script, strings and map) that runs in the simulator | `tests/example.test.js` |
+| **Chase the Pizza** (`pizza.html`) | The MakeCode Arcade tutorial ported onto the same core, as a compatibility check | `tests/pizza.test.js` |
+
+Supported means kept working and tested here. It does not mean validated against the real Arcade simulator or Battlefield Portal: see [VALIDATION.md](VALIDATION.md). Growing the deathmatch into a functional superset of Arcade Shooter is a long-term direction recorded in [PLAN.md](PLAN.md), not a promise.
 
 ## How the scope is kept honest
 

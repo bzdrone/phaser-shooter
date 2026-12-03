@@ -12,10 +12,12 @@ A Phaser shooter built on a port of MakeCode Arcade, with a simulator for checki
 
 ## What is here
 
-- **Shooter:** deathmatch ported from Arcade Shooter. You and a bot teammate against two bots; first to ten eliminations.
+**Bundled** means playable in the browser on the project's GitHub Pages site with nothing to install (and locally with `npm run dev`). Your own experience still runs only locally.
+
+- **Deathmatch** (a supported, bundled experience): Arcade Shooter's deathmatch ported onto the same core. You and a bot teammate against two bots; first to ten eliminations.
 - **Portal experience simulator:** run a Portal TypeScript experience on a map with simulated players, to check its rules, scoring and UI. Development only. Your script's UI is drawn in one of two modes: the Arcade-derived renderer (default, with a bitmap font) or, with `?ui=phaser` on the page address, a smoother Phaser renderer that is closer to how Portal looks. See [PLAN.md](PLAN.md).
-- **Chase the Pizza:** the MakeCode Arcade tutorial, ported onto the same core, as a small compatibility check.
-- **[Hold the Point](examples/hold-the-point/):** a small example experience (script, strings and map) to try in the simulator.
+- **Chase the Pizza** (bundled): the MakeCode Arcade tutorial, ported onto the same core, as a small compatibility check.
+- **[Hold the Point](examples/hold-the-point/)** (bundled): a small example experience (script, strings and map) to try in the simulator. See [SCOPE.md](SCOPE.md) for what "supported" means.
 
 ## Quick start
 

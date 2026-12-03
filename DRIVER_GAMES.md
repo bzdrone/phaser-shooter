@@ -9,6 +9,7 @@ Only games and targets on this list are named in this repository's tracked files
 | Target | What it drives |
 |---|---|
 | MakeCode Arcade | The core is a selective port of Arcade's game library, so what Arcade creators already know keeps working: sprites, kinds and overlaps, tilemaps and the camera, the score and countdown display, the game over screen, and image drawing. |
+| Deathmatch (a port of this project's own Arcade Shooter) | A bundled, supported experience (see SCOPE.md). It drives the shooter engine, the Portal-named API layer and the Portal-style HUD that the simulator reuses. |
 
 **Image drawing.** Arcade code draws with lines, rectangle outlines, circle outlines, filled circles, filled rectangles, text and transparent images. The shape primitives (lines with Arcade's endpoint, tie-break and clipping rules, rectangle and circle outlines, filled circles) are ported so that Arcade-style drawing code, and the Portal UI drawn on the same layer, behave as Arcade creators expect. Their tests use source-derived examples; they do not compare pixels with a running Arcade simulator. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the upstream sources and [VALIDATION.md](VALIDATION.md) for what is checked.
 
