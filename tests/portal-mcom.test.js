@@ -123,3 +123,60 @@ test('a simulated defender holds a ring around an MCOM that is not armed, and cl
     await sim.step(10);
     assert.ok(Math.hypot(defender.position.x - mcom.position.x, defender.position.z - mcom.position.z) <= 4, 'the defender closed in on the armed MCOM');
 });
+
+// Simulated players spread over the active MCOMs instead of all heading for the nearest one.
+const twoMcoms = { Portal_Dynamic: [
+    { type: 'SpawnPoint', id: 's1', position: { x: -100, y: 0, z: 0 } }, { type: 'SpawnPoint', id: 's2', position: { x: 300, y: 0, z: 0 } },
+    hq(301, 'TEAM_1_HQ1', -100), hq(401, 'TEAM_2_HQ1', 300),
+    { type: 'MCOM', id: 'a', ObjId: 201, position: { x: 50, y: 0, z: -40 } },
+    { type: 'MCOM', id: 'b', ObjId: 202, position: { x: 60, y: 0, z: 40 } },
+], Static: [] };
+async function squads(perTeam = 8) {
+    const sim = new PortalSimulation({ spatial: twoMcoms });
+    await sim.start();
+    const [a, b] = sim.world.all('MCOM').sort((x, y) => x.id - y.id);
+    const team = id => Array.from({ length: perTeam }, () => { const s = at(sim, id, id === 1 ? -100 : 300, 5); s.simulated = true; return s; });
+    return { sim, a, b, attackers: team(1), defenders: team(2) };
+}
+const active = sim => sim.world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed');
+const split = (sim, team, a, b) => {
+    const plan = sim.mcomAssignments(team, active(sim));
+    return [[...plan.values()].filter(m => m === a).length, [...plan.values()].filter(m => m === b).length];
+};
+
+test('simulated players split evenly over MCOMs that are both still to be armed', async () => {
+    const { sim, a, b } = await squads(8);
+    assert.deepEqual(split(sim, sim.world.team(1), a, b), [4, 4], 'attackers');
+    assert.deepEqual(split(sim, sim.world.team(2), a, b), [4, 4], 'defenders');
+    sim.dispose();
+});
+
+test('once one MCOM is armed most defenders go to defuse it, most attackers go to arm the other, and some stay to protect it', async () => {
+    const { sim, a, b } = await squads(8);
+    Object.assign(a, { state: 'armed', fuse: 20 });
+    const [defendersAtA, defendersAtB] = split(sim, sim.world.team(2), a, b);
+    assert.ok(defendersAtA >= 5 && defendersAtB >= 1, `defenders: ${defendersAtA} to the armed one, ${defendersAtB} stay at the other`);
+    const [attackersAtA, attackersAtB] = split(sim, sim.world.team(1), a, b);
+    assert.ok(attackersAtB > attackersAtA && attackersAtA >= 2, `attackers: ${attackersAtA} protect the armed one, ${attackersAtB} go to arm the other`);
+    sim.dispose();
+});
+
+test('with one MCOM left everyone heads for it, and a plan is kept until the MCOMs or the players change', async () => {
+    const { sim, a, b } = await squads(6);
+    const first = sim.mcomAssignments(sim.world.team(1), active(sim));
+    assert.equal(sim.mcomAssignments(sim.world.team(1), active(sim)), first, 'the same plan while nothing changes');
+    a.state = 'destroyed';
+    const after = sim.mcomAssignments(sim.world.team(1), active(sim));
+    assert.notEqual(after, first);
+    assert.deepEqual([...new Set(after.values())], [b], 'everyone heads for the one that is left');
+    sim.dispose();
+});
+
+test('simulated players walk to the MCOM they were given', async () => {
+    const { sim, a, b, attackers } = await squads(8);
+    for (const defender of sim.world.players.filter(p => p.team.id === 2)) defender.alive = false; // no fight on the way
+    await sim.step(45);
+    const near = mcom => attackers.filter(p => Math.hypot(p.position.x - mcom.position.x, p.position.z - mcom.position.z) <= 5).length;
+    assert.ok(near(a) >= 3 && near(b) >= 3, `attackers at the two MCOMs: ${near(a)} and ${near(b)}`);
+    sim.dispose();
+});

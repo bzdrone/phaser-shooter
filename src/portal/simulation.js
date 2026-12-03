@@ -343,16 +343,39 @@ export class PortalSimulation {
     objectiveGoal(player) {
         const mcoms = this.world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed');
         if (!mcoms.length) return this.battlefieldTarget(player);
-        // A defender goes to an armed MCOM it defends, else the nearest it defends; anyone else attacks the nearest one it does not defend.
-        const defended = mcoms.filter(m => m.defenders === player.team);
-        const attacked = mcoms.filter(m => m.defenders !== player.team);
-        const pool = defended.length ? (defended.some(m => m.state === 'armed') ? defended.filter(m => m.state === 'armed') : defended) : attacked;
-        let best, bestDistance = Infinity;
-        for (const mcom of pool) {
-            const d = Math.hypot(mcom.position.x - player.position.x, mcom.position.z - player.position.z);
-            if (d < bestDistance) { best = mcom; bestDistance = d; }
+        return this.mcomAssignments(player.team, mcoms).get(player);
+    }
+
+    /**
+     * Which enabled MCOM each simulated player of a team heads for, so the team spreads over the active MCOMs instead of all going
+     * to one. A team defends the MCOMs it defends, else attacks the others. The shares follow a weight per MCOM: an armed MCOM
+     * draws most of its defenders (to defuse it, weight 3, against 1 for one not armed) and some of its attackers (to protect it,
+     * weight 0.5, against 1 for one still to arm). The plan is made when the MCOMs or the team's players change, and each player
+     * goes to the MCOM that has the smallest share so far for its weight, the nearest one on a tie. (Assumption: a stand-in for
+     * people choosing where to go; the real game's behaviour is not known.)
+     */
+    mcomAssignments(team, mcoms) {
+        const defended = mcoms.filter(m => m.defenders === team);
+        const targets = (defended.length ? defended : mcoms).map(mcom => ({ mcom,
+            weight: defended.length ? (mcom.state === 'armed' ? 3 : 1) : (mcom.state === 'armed' ? 0.5 : 1) }));
+        const bots = this.world.players.filter(p => p.team === team && p.simulated && p !== this.human && !p.behavior).sort((a, b) => a.id - b.id);
+        const key = targets.map(t => `${t.mcom.id}:${t.mcom.state}`).join(',') + '|' + bots.map(p => p.id).join(',');
+        this.mcomPlans ??= new Map();
+        const cached = this.mcomPlans.get(team.id);
+        if (cached?.key === key) return cached.plan;
+        const plan = new Map(), counts = new Map(targets.map(t => [t, 0]));
+        for (const bot of bots) {
+            let best, bestScore = Infinity, bestDistance = Infinity;
+            for (const target of targets) {
+                const score = (counts.get(target) + 1) / target.weight;
+                const d = Math.hypot(target.mcom.position.x - bot.position.x, target.mcom.position.z - bot.position.z);
+                if (score < bestScore - 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && d < bestDistance)) { best = target; bestScore = score; bestDistance = d; }
+            }
+            counts.set(best, counts.get(best) + 1);
+            plan.set(bot, best.mcom);
         }
-        return best;
+        this.mcomPlans.set(team.id, { key, plan });
+        return plan;
     }
 
     /**
