@@ -7,6 +7,8 @@
 // guesses (see ASSUMPTIONS.md).
 import { RgbaImage } from '../core/rgba-image.js';
 import { font8 } from '../core/font8.js';
+import { MCOM_RULES } from './mcom.js';
+import { insidePolygon } from './world.js';
 
 export const MARKER_WIDTH = 960;
 export const MARKER_HEIGHT = 540;
@@ -23,6 +25,8 @@ const COLORS = Object.freeze({
 const BOX = 15; // box size in layer pixels (the letter is 8 high)
 const EDGE = 22; // distance kept from the edge of the layer when an objective is off screen
 const LIFT = 26; // how far above an objective in view its box floats
+const LIFT_ARMED = 50; // higher for an armed MCOM, to leave room for its clock between the box and the MCOM
+const CLOCK_HEIGHT = 20;
 
 const letter = index => String.fromCharCode(65 + (index % 26));
 
@@ -45,18 +49,21 @@ export class ObjectiveMarkers {
         const team = human?.team?.id ?? 1;
         const found = [];
         const humanTeam = human?.team ?? world.team(1);
+        // Whether the controlled soldier is already close enough to act on an objective: then a distance only gets in the way.
+        const reach = mcom => human?.alive && Math.hypot(mcom.position.x - human.position.x, mcom.position.z - human.position.z) <= MCOM_RULES.radius;
+        const within = point => human?.alive && Boolean(point.CaptureArea?.points) && insidePolygon(human.position, point.CaptureArea.points);
         const mcoms = world.all('MCOM').filter(m => m.enabled && m.state !== 'destroyed' && m.position).sort((a, b) => a.id - b.id);
         mcoms.forEach((mcom, index) => {
             const armed = mcom.state === 'armed';
             const defender = mcom.defenders === humanTeam;
             const verb = !defender ? (armed ? 'DEFEND' : 'ARM') : (armed ? 'DEFUSE' : 'DEFEND');
             found.push({ kind: 'mcom', id: mcom.id, letter: letter(index), position: mcom.position, verb,
-                tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? Math.max(0, Math.ceil(mcom.fuse)) : undefined });
+                tone: verb === 'ARM' ? 'attack' : verb === 'DEFUSE' ? 'alert' : 'defend', fuse: armed ? Math.max(0, Math.ceil(mcom.fuse)) : undefined, inReach: reach(mcom) });
         });
         world.all('CapturePoint').sort((a, b) => a.id - b.id).forEach((point, index) => {
             if (!point.enabled || !point.position) return;
             const mine = point.owner?.id === team && point.progress >= 1;
-            found.push({ kind: 'capture', id: point.id, letter: letter(index), position: point.position, verb: mine ? 'DEFEND' : 'CAPTURE', tone: mine ? 'defend' : 'attack' });
+            found.push({ kind: 'capture', id: point.id, letter: letter(index), position: point.position, verb: mine ? 'DEFEND' : 'CAPTURE', tone: mine ? 'defend' : 'attack', inReach: within(point) });
         });
         return found;
     }
@@ -70,17 +77,20 @@ export class ObjectiveMarkers {
         const toLayer = p => ({ x: (p.x * MARKER_WIDTH) / view.width, y: (p.y * MARKER_HEIGHT) / view.height });
         for (const objective of this.objectives()) {
             const metres = Math.round(Math.hypot(objective.position.x - from.x, objective.position.z - (from.z ?? 0)));
-            // What to do, then (armed MCOM) the fuse in the alert colour, then the distance, dim.
+            // What to do, then the distance, dim, unless you are already close enough to act ("1 m" next to a timer reads as a minute).
+            // An armed MCOM's time left is the one large clock under its box, not in the caption.
             const caption = [{ text: objective.verb, color: COLORS.text }];
-            if (objective.fuse !== undefined) caption.push({ text: ` FUSE ${clock(objective.fuse)}`, color: COLORS.alert });
-            caption.push({ text: ` ${metres} m`, color: COLORS.distance });
+            if (!objective.inReach) caption.push({ text: ` ${metres} m`, color: COLORS.distance });
+            const lift = objective.fuse === undefined ? LIFT : LIFT_ARMED;
             const target = toLayer(view.project(objective.position));
-            const inView = target.x >= EDGE && target.x <= MARKER_WIDTH - EDGE && target.y >= EDGE + LIFT && target.y <= MARKER_HEIGHT - EDGE;
+            const inView = target.x >= EDGE && target.x <= MARKER_WIDTH - EDGE && target.y >= EDGE + lift && target.y <= MARKER_HEIGHT - EDGE;
             const color = COLORS[objective.tone];
             if (inView) {
-                const box = { x: Math.round(target.x), y: Math.round(target.y - LIFT) };
-                surface.fillRect(box.x, box.y + BOX / 2, 1, LIFT - BOX / 2 - 3, color); // a line down to the objective
-                this.#drawBox(box, objective.letter, color, caption, null); // the view itself shows the seconds over an armed MCOM in view
+                const box = { x: Math.round(target.x), y: Math.round(target.y - lift) };
+                const lineTop = box.y + BOX / 2 + (objective.fuse === undefined ? 0 : CLOCK_HEIGHT);
+                surface.fillRect(box.x, lineTop, 1, Math.max(0, target.y - 3 - lineTop), color); // a line down to the objective
+                this.#drawBox(box, objective.letter, color, caption, null);
+                this.#drawFuse(box, objective.fuse);
             } else {
                 const dx = target.x - MARKER_WIDTH / 2, dy = target.y - MARKER_HEIGHT / 2;
                 const t = Math.min((MARKER_WIDTH / 2 - EDGE) / Math.max(Math.abs(dx), 1e-6), (MARKER_HEIGHT / 2 - EDGE) / Math.max(Math.abs(dy), 1e-6));
@@ -93,7 +103,7 @@ export class ObjectiveMarkers {
         }
     }
 
-    /** The time left on an armed MCOM that is out of view, large, under its pinned box, flashing in the last ten seconds so it is hard to miss. */
+    /** The time left on an armed MCOM: the one place it is shown, large, under its box, flashing in the last ten seconds so it is hard to miss. */
     #drawFuse(at, fuse) {
         if (fuse === undefined) return;
         const text = clock(fuse);

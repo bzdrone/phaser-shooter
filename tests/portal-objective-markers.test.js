@@ -90,16 +90,50 @@ test('nothing is drawn when no objective is enabled, and the fuse reads as minut
     sim.dispose();
 });
 
-test('an armed MCOM out of view shows its fuse time large in red under its pinned marker, so it is clear when it will blow', async () => {
+test('an armed MCOM shows its fuse time once, large and red under its marker, in view or pinned to the edge', async () => {
     const { sim, view, markers } = await setup(1);
-    sim.world.all('MCOM')[0].enabled = false; // only the MCOM 400 m away is left, out of view
-    sim.world.all('CapturePoint')[0].enabled = false;
     const red = surface => { let n = 0; for (let i = 0; i < surface.data.length; i += 4) if (surface.data[i] === 255 && surface.data[i + 1] === 84 && surface.data[i + 2] === 72 && surface.data[i + 3]) n++; return n; };
     sim.time = 1; // not in the flashing half-second
+    sim.world.all('CapturePoint')[0].enabled = false;
+    for (const [index, where] of [[0, 'in view'], [1, 'out of view']]) {
+        for (const mcom of sim.world.all('MCOM')) mcom.enabled = mcom === sim.world.all('MCOM')[index];
+        markers.render(view);
+        assert.equal(red(markers.surface), 0, `nothing red while the MCOM ${where} is unarmed`);
+        Object.assign(sim.world.all('MCOM')[index], { state: 'armed', fuse: 24 });
+        markers.render(view);
+        const count = red(markers.surface);
+        assert.ok(count > 60 && count < 400, `one large red clock for the MCOM ${where} (${count} pixels)`);
+    }
+    sim.dispose();
+});
+
+test('the distance is left off once you are close enough to arm an MCOM or inside a capture point', async () => {
+    const { sim, markers } = await setup(1);
+    const by = id => markers.objectives().find(o => o.id === id);
+    sim.human.position = { x: 0, y: 0, z: 0 };
+    assert.equal(by(201).inReach, false, 'an MCOM 20 m away is not in reach');
+    sim.human.position = { x: 18, y: 0, z: 0 };
+    assert.equal(by(201).inReach, true, 'within 4 m of the MCOM');
+    sim.human.position = { x: -300, y: 0, z: 0 };
+    assert.equal(by(100).inReach, true, 'inside the capture area');
+    sim.human.position = { x: -330, y: 0, z: 0 };
+    assert.equal(by(100).inReach, false, 'outside it');
+    sim.human.alive = false;
+    sim.human.position = { x: 18, y: 0, z: 0 };
+    assert.equal(by(201).inReach, false, 'nothing is in reach of a dead soldier');
+    sim.dispose();
+});
+
+test('the caption shows a distance while you are away and none once you are in reach', async () => {
+    const { sim, view, markers } = await setup(1);
+    sim.world.all('MCOM')[1].enabled = false;
+    sim.world.all('CapturePoint')[0].enabled = false;
+    const ink = () => { let n = 0; for (let i = 3; i < markers.surface.data.length; i += 4) if (markers.surface.data[i]) n++; return n; };
     markers.render(view);
-    assert.equal(red(markers.surface), 0, 'nothing red while the MCOM is unarmed');
-    Object.assign(sim.world.all('MCOM')[1], { state: 'armed', fuse: 24 });
+    const away = ink();
+    sim.human.position = { x: 18, y: 0, z: 0 };
+    view.camera = { x: 18, z: 0 };
     markers.render(view);
-    assert.ok(red(markers.surface) > 60, 'the clock is drawn large and red');
+    assert.ok(ink() < away, 'the distance text is gone');
     sim.dispose();
 });
