@@ -40,6 +40,7 @@ The simulator checks your rules, scoring and UI flow; it makes no claim about ba
 
 - [DEVELOPERS.md](DEVELOPERS.md): running the checks, the build, using the core and the simulator as libraries
 - [PLAN.md](PLAN.md): direction, architecture and compatibility limits
+- [DRIVER_GAMES.md](DRIVER_GAMES.md): the games whose needs drive what the simulator supports
 - [VALIDATION.md](VALIDATION.md): what has been checked, and what has not
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): upstream provenance and licenses
 - [AGENTS.md](AGENTS.md): project instructions for coding agents

@@ -23,6 +23,7 @@ This directory owns the Phaser-based shooter implementation. Read README.md, SCO
 
 - Ask before adding dependencies, installing toolchains, or publishing.
 - Do not use unlicensed external assets.
+- Name a game in tracked files, commit messages, tests or comments only if it is listed in DRIVER_GAMES.md. For any other game, describe the capability it needs and keep the game's name, scripts, maps and notes in ignored `local/`. Do not add a game to the list without explicit approval.
 - Keep durable setup and usage documentation in README.md; introduce local design and validation documents as needed.
 - Keep browser/gameplay validation distinct from static checks. Report what was actually run.
 - This repository is intended for public release. Keep private details, credentials, machine-specific absolute paths, and private project references out of tracked files and commit messages. Use ignored `local/` for temporary working material, but do not treat ignore rules as a security boundary.
